@@ -1,0 +1,14 @@
+# Output compilado do MkDocs (gerado automaticamente localmente e no GitHub Actions)
+site/
+
+# Cache Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Ficheiros temporários LibreOffice / SO / Editor
+.~lock.*
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/

@@ -1,0 +1,67 @@
+site_name: "Sistema de Telemetria Veicular LABSIS"
+use_directory_urls: false
+
+theme:
+  name: null
+  custom_dir: theme
+
+hooks:
+  - scripts/report_hook.py
+
+plugins: []
+
+markdown_extensions:
+  - tables
+  - attr_list
+  - md_in_html
+  - admonition
+  - footnotes
+  - pymdownx.highlight:
+      use_pygments: true
+      noclasses: false
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+extra:
+  report:
+    title: "Sistema de Telemetria Veicular LABSIS"
+    course: "LABSIS"
+    year: "2026"
+    logo: "assets/image002.jpg"
+    authors:
+      - name: "Nome 1 (Nº)"
+        email: "numero1@isep.ipp.pt"
+      - name: "Nome 2 (Nº)"
+        email: "numero2@isep.ipp.pt"
+    media:
+      enabled: false
+      type: "video"
+      src: "assets/video01.mp4"
+      poster: ""
+      caption: "Demonstração do sistema em funcionamento"
+    sections:
+      - id: "Introducao"
+        title: "Introdução"
+        file: "01-introducao.md"
+      - id: "Arquitetura"
+        title: "Arquitetura"
+        file: "02-arquitetura.md"
+      - id: "Hardware"
+        title: "Hardware"
+        file: "03-hardware.md"
+      - id: "Software"
+        title: "Software"
+        file: "04-software.md"
+      - id: "Resultados"
+        title: "Resultados"
+        file: "05-resultados.md"
+      - id: "Conclusoes"
+        title: "Conclusões"
+        file: "06-conclusoes.md"
+      - id: "Referencias"
+        title: "Referências"
+        file: "07-referencias.md"

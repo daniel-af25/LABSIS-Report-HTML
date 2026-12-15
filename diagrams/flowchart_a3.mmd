@@ -1,0 +1,229 @@
+flowchart TD
+
+    %% =============================================================
+    %% LAYER 1: SENSOR ACQUISITION (HORIZONTAL SENSOR BAR)
+    %% =============================================================
+    subgraph SENSORS ["1. Vehicle Acquisition Sensors (Physical Hardware Inputs)"]
+        direction LR
+        SENS_GPS["u-blox NEO-6M GPS (5 Hz)<br/>UART NMEA 115200 bps | 1:2 Divider on RX"]
+        SENS_LM35["LM35 Linear Temp (10 mV/°C)<br/>Analog ADC0 Input (Pin A0)"]
+        SENS_MPU["MPU-6050 (6-DoF IMU + Die Temp)<br/>I2C Bus 0x68 @ 400 kHz (Pins A4/A5)"]
+    end
+
+    %% =============================================================
+    %% LAYER 2: ATmega328P BARE-METAL FIRMWARE (16 MHz) — HORIZONTAL PIPELINES
+    %% =============================================================
+    subgraph MCU_LAYER ["2. Bare-Metal AVR Firmware — ATmega328P (16 MHz)"]
+        
+        subgraph MCU_CORE ["2.1 Hardware Core & Timing Engine"]
+            direction LR
+            MCU_BOOT["Hardware Boot (16 MHz Clock)<br/>ADC 1.1V Bandgap, I2C 400kHz, Fast PWM"]
+            ISR_TIMER0["ISR Timer0 (1 ms Hardware Tick)<br/>Sets flag_5ms & flag_200ms"]
+        end
+
+        subgraph MCU_CHANNELS ["2.2 Three Parallel Real-Time Processing Channels (Super-Loop)"]
+            subgraph CH_GPS ["Channel A: GPS Ingress"]
+                ISR_UART_RX["ISR UART RX<br/>128B Ring Buffer"]
+                TASK_GPS_PARSE["NMEA $GPRMC Parser<br/>Speed km/h, Fix, Coords"]
+            end
+
+            subgraph CH_THERMAL ["Channel B: Thermal Fusion & Fan"]
+                TASK_FUSION_TEMP["5 Hz Sensor Fusion<br/>Mean: (T_adc + T_mpu)/2"]
+                TASK_PWM_FAN["10-bit PWM Controller<br/>Kickstart + Thermal Curve"]
+            end
+
+            subgraph CH_IMU ["Channel C: 200 Hz IMU Pipeline"]
+                TASK_IMU_5MS["IMU 200 Hz Accumulator<br/>40 Samples / 200 ms"]
+                TASK_IMU_AVG["SI Normalization<br/>±8g Accel, ±1000°/s Gyro"]
+            end
+        end
+
+        subgraph MCU_OUTPUT ["2.3 Serialization & Output Engine"]
+            direction LR
+            TASK_JSON_BUILD["JSON Packet Serializer (5 Hz)<br/>14 Telemetry Metrics (320B Buffer)"]
+            ISR_UART_UDRE["ISR UART UDRE (TX Buffer)<br/>Non-Blocking Serial Stream @ 115200 bps"]
+        end
+    end
+
+    %% =============================================================
+    %% LAYER 3: LOCAL ACTUATION & COMMS GATEWAY
+    %% =============================================================
+    subgraph OUTPUT_BRANCHES ["3. Actuation Output & Wi-Fi Gateway"]
+        subgraph ACT_BRANCH ["3.1 Thermal Actuation (Local Engine Protection)"]
+            ACT_MOSFET["IRLZ44N Logic-Level N-MOSFET<br/>Pin PB2/D10 Fast PWM Drive"]
+            ACT_DIODE["1N4007 Flyback Diode<br/>Back-EMF Inductive Clamp"]
+            ACT_FAN["5V DC Variable Cooling Fan<br/>Dynamic Radiator Airflow"]
+        end
+
+        subgraph COMM_BRANCH ["3.2 Wi-Fi Gateway & Level Shifting"]
+            VDIV_ESP["1:2 Voltage Divider (1kΩ / 2kΩ)<br/>5V TTL -> 3.3V Logic Protection"]
+            ESP_UART["ESP8266 Serial.swap()<br/>RX on GPIO13 @ 115200 bps"]
+            ESP_MQTT["ESP8266 PubSubClient<br/>512B Buffer | Auto-Reconnect"]
+            MQTT_BROKER["Eclipse Mosquitto Broker (Port 1883)<br/>Topic: 'isep/labsis/telemetry_01'"]
+        end
+    end
+
+    %% =============================================================
+    %% LAYER 4: NODE-RED BACKEND & SQLITE PERSISTENCE
+    %% =============================================================
+    subgraph NODERED_LAYER ["4. Node-RED Backend & Persistence Engine"]
+        subgraph NR_PIPELINE ["4.1 Real-Time Dynamics & Mapping"]
+            NR_MQTT_IN["MQTT In Telemetry Node<br/>5 Hz JSON Ingestion Stream"]
+            NR_DYNAMICS["Vehicle Dynamics Engine<br/>Total G = √(Gx²+Gy²), Turn Radius"]
+            NR_SMOOTH_SLIDE["Dead-Reckoning (30 FPS)<br/>Leaflet Map Interpolator"]
+        end
+
+        subgraph NR_SAFETY ["4.2 Crash & Incident Protection"]
+            NR_CRASH_DET["Accident & Rollover Engine<br/>>3.5G Impact or Roll > 120°/s"]
+        end
+
+        subgraph NR_STORAGE ["4.3 Session Intelligence & Persistence"]
+            NR_REC_ENGINE["Session Engine & Driving Score (0-100)<br/>Kamm Ellipse Friction Penalties"]
+            SQLITE_DB[("SQLite Database (WAL Mode)<br/>telemetry_points, sessions, car_catalog")]
+            NR_PROFILE_SYNC["Vehicle & Driver Profiles<br/>25k Car Specs & Catalog Lookup"]
+            NR_PDF_TRIGGER["Debrief Trigger<br/>1.0s Post-Trip Debounce"]
+        end
+    end
+
+    %% =============================================================
+    %% LAYER 5: UI COCKPIT, EMERGENCY ALARMS & DEBRIEF REPORTS
+    %% =============================================================
+    subgraph PRESENTATION_LAYER ["5. UI Cockpit, Emergency Alarms & Reports"]
+        subgraph UI_DASHBOARD ["5.1 Real-Time Cockpit Dashboard (Tailwind CSS)"]
+            subgraph UI_CONTROLS ["5.1.1 Session & Fleet Controls"]
+                direction LR
+                UI_SESSION_CTRL["Trip Recording Controls<br/>[Start Trip] / [Stop Trip] Buttons"]
+                UI_PILOT_SELECT["Pilot Profile Selector<br/>Dropdown: Choose Pilot | Add Pilot"]
+                UI_VEHICLE_SELECT["Vehicle & Garage Selector<br/>Dropdown: Choose Car | Add Car (25k Specs)"]
+            end
+
+            subgraph UI_TELEMETRY ["5.1.2 Real-Time Cockpit HUD & Mapping"]
+                direction LR
+                UI_GAUGES["HUD Cockpit Gauges<br/>Speed, Fused Temp & G-Force Matrix"]
+                UI_WORLDMAP["Interactive Leaflet WorldMap<br/>Live GPS Position & Breadcrumb Trail"]
+                UI_DEBRIEF_HUD["Trip Summary HUD Card<br/>Final Driving Score & Peak Metrics"]
+            end
+        end
+
+        subgraph EMERGENCY_ALARMS ["5.2 Autonomous Emergency Alarms"]
+            OUT_EMAIL_CRASH["Critical Incident Email (SMTP SSL)<br/>Google Maps Emergency Link"]
+            OUT_TELEGRAM["Telegram Bot Alert (@Labsis2627Bot)<br/>Instant Incident Notification"]
+        end
+
+        subgraph PDF_ENGINE ["5.3 Headless PDF Debriefing Engine"]
+            SCRIPT_PDF_GEN["Node.js Debrief Engine<br/>OSM Tiles, GPS Trajectory, G-G Diagram"]
+            EDGE_HEADLESS["Microsoft Edge Headless<br/>Renders Single-Sheet Executive PDF"]
+            OUT_EMAIL_PDF["Automated PDF Dispatch<br/>Dispatched to Pilot Email"]
+        end
+    end
+
+    %% =============================================================
+    %% STREAMLINED TOP-TO-BOTTOM CONNECTIONS (ZERO BACKWARD ARROWS)
+    %% =============================================================
+
+    %% 1. Sensors into their respective parallel channels
+    SENS_GPS -->|"NMEA 115200"| ISR_UART_RX
+    SENS_LM35 -->|"ADC0 Voltage"| TASK_FUSION_TEMP
+    SENS_MPU -->|"I2C 400kHz"| MCU_BOOT
+    SENS_MPU -->|"200 Hz Burst"| TASK_IMU_5MS
+
+    %% 2. Timing triggers & Channel Ingress
+    MCU_BOOT --> ISR_TIMER0
+    ISR_TIMER0 -->|"flag_200ms"| TASK_FUSION_TEMP
+    ISR_TIMER0 -->|"flag_5ms"| TASK_IMU_5MS
+    ISR_UART_RX --> TASK_GPS_PARSE
+    TASK_IMU_5MS --> TASK_IMU_AVG
+
+    %% 3. Convergence into JSON Serializer & Local Thermal Actuator
+    TASK_GPS_PARSE --> TASK_JSON_BUILD
+    TASK_FUSION_TEMP -->|"Fused Telemetry"| TASK_JSON_BUILD
+    TASK_FUSION_TEMP -->|"Temp Curve"| TASK_PWM_FAN
+    TASK_IMU_AVG --> TASK_JSON_BUILD
+
+    %% 4. Actuation & Comms Branches
+    TASK_PWM_FAN -->|"PWM Gate Drive"| ACT_MOSFET --> ACT_FAN
+    ACT_DIODE --- ACT_FAN
+
+    TASK_JSON_BUILD --> ISR_UART_UDRE
+    ISR_UART_UDRE -->|"JSON (5V TTL)"| VDIV_ESP -->|"JSON (3.3V)"| ESP_UART
+    ESP_UART --> ESP_MQTT -->|"TCP/IP WiFi"| MQTT_BROKER
+
+    %% 5. Broker to Node-RED Ingress
+    MQTT_BROKER -->|"5 Hz Stream"| NR_MQTT_IN
+
+    %% Node-RED Channel Distribution
+    NR_MQTT_IN --> NR_DYNAMICS --> UI_GAUGES
+    NR_MQTT_IN --> NR_SMOOTH_SLIDE --> UI_WORLDMAP
+    NR_MQTT_IN --> NR_CRASH_DET
+    NR_MQTT_IN --> NR_REC_ENGINE
+
+    %% Safety Alarms
+    NR_CRASH_DET -->|"Impact Alert"| OUT_EMAIL_CRASH
+    NR_CRASH_DET -->|"Impact Alert"| OUT_TELEGRAM
+
+    %% Session Controls & Profiles
+    NR_PROFILE_SYNC <--> SQLITE_DB
+    NR_PROFILE_SYNC <-->|"Pilot Sync"| UI_PILOT_SELECT
+    NR_PROFILE_SYNC <-->|"Fleet Specs"| UI_VEHICLE_SELECT
+    NR_REC_ENGINE <-->|"Trip Trigger"| UI_SESSION_CTRL
+
+    %% Storage & Trip Debrief
+    NR_REC_ENGINE -->|"Insert Points"| SQLITE_DB
+    NR_REC_ENGINE --> UI_DEBRIEF_HUD
+    NR_REC_ENGINE -->|"Trip Complete"| NR_PDF_TRIGGER --> SCRIPT_PDF_GEN
+
+    %% Headless PDF Debriefing Generation & Dispatch
+    SQLITE_DB -->|"Telemetry Query"| SCRIPT_PDF_GEN --> EDGE_HEADLESS --> OUT_EMAIL_PDF
+
+    %% =============================================================
+    %% PROFESSIONAL COLOR PALETTE & STYLES
+    %% =============================================================
+    classDef sensorNode fill:#1e293b,stroke:#38bdf8,stroke-width:2px,color:#f8fafc;
+    classDef mcuNode fill:#1e1b4b,stroke:#818cf8,stroke-width:2px,color:#e0e7ff;
+    classDef isrNode fill:#31102f,stroke:#f472b6,stroke-width:2px,color:#fce7f3;
+    classDef actuatorNode fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#ecfdf5;
+    classDef protectionNode fill:#451a03,stroke:#f59e0b,stroke-width:2px,stroke-dasharray: 4 2,color:#fef3c7;
+    classDef commNode fill:#083344,stroke:#06b6d4,stroke-width:2px,color:#cffafe;
+    classDef noderedNode fill:#1e293b,stroke:#38bdf8,stroke-width:1.5px,color:#f1f5f9;
+    classDef safetyNode fill:#450a0a,stroke:#ef4444,stroke-width:2px,color:#fee2e2;
+    classDef dbNode fill:#172554,stroke:#60a5fa,stroke-width:2.5px,color:#dbeafe;
+    classDef uiNode fill:#042f2e,stroke:#2dd4bf,stroke-width:2px,color:#ccfbf1;
+    classDef pdfNode fill:#2e1065,stroke:#c084fc,stroke-width:2px,color:#f3e8ff;
+
+    class SENS_GPS,SENS_LM35,SENS_MPU sensorNode;
+    class MCU_BOOT,TASK_GPS_PARSE,TASK_FUSION_TEMP,TASK_PWM_FAN,TASK_IMU_5MS,TASK_IMU_AVG,TASK_JSON_BUILD mcuNode;
+    class ISR_TIMER0,ISR_UART_RX,ISR_UART_UDRE isrNode;
+    class ACT_FAN actuatorNode;
+    class ACT_MOSFET,ACT_DIODE,VDIV_ESP protectionNode;
+    class ESP_UART,ESP_MQTT,MQTT_BROKER commNode;
+    class NR_MQTT_IN,NR_DYNAMICS,NR_SMOOTH_SLIDE,NR_REC_ENGINE,NR_PROFILE_SYNC noderedNode;
+    class NR_CRASH_DET,OUT_EMAIL_CRASH,OUT_TELEGRAM safetyNode;
+    class SQLITE_DB dbNode;
+    class UI_SESSION_CTRL,UI_PILOT_SELECT,UI_VEHICLE_SELECT,UI_GAUGES,UI_WORLDMAP,UI_DEBRIEF_HUD uiNode;
+    class NR_PDF_TRIGGER,SCRIPT_PDF_GEN,EDGE_HEADLESS,OUT_EMAIL_PDF pdfNode;
+
+    %% Subgraph Slate Grey Styling
+    style SENSORS fill:#141a23,stroke:#0284c7,stroke-width:1.5px,color:#e0f2fe;
+    style MCU_LAYER fill:#1a202c,stroke:#4a5568,stroke-width:1.5px,color:#e2e8f0;
+    style MCU_CORE fill:#141a23,stroke:#6366f1,stroke-width:1.5px,color:#e0e7ff;
+    style MCU_CHANNELS fill:#1a202c,stroke:#4a5568,stroke-width:1px,color:#e2e8f0;
+    style CH_GPS fill:#141a23,stroke:#6366f1,stroke-width:1.5px,color:#e0e7ff;
+    style CH_THERMAL fill:#141a23,stroke:#6366f1,stroke-width:1.5px,color:#e0e7ff;
+    style CH_IMU fill:#141a23,stroke:#6366f1,stroke-width:1.5px,color:#e0e7ff;
+    style MCU_OUTPUT fill:#141a23,stroke:#6366f1,stroke-width:1.5px,color:#e0e7ff;
+    style OUTPUT_BRANCHES fill:#1a202c,stroke:#4a5568,stroke-width:1.5px,color:#e2e8f0;
+    style ACT_BRANCH fill:#141a23,stroke:#059669,stroke-width:1.5px,color:#d1fae5;
+    style COMM_BRANCH fill:#141a23,stroke:#0891b2,stroke-width:1.5px,color:#cffafe;
+    style NODERED_LAYER fill:#1a202c,stroke:#4a5568,stroke-width:1.5px,color:#e2e8f0;
+    style NR_PIPELINE fill:#141a23,stroke:#0284c7,stroke-width:1.5px,color:#e0f2fe;
+    style NR_SAFETY fill:#141a23,stroke:#dc2626,stroke-width:1.5px,color:#fee2e2;
+    style NR_STORAGE fill:#141a23,stroke:#2563eb,stroke-width:1.5px,color:#dbeafe;
+    style PRESENTATION_LAYER fill:#1a202c,stroke:#4a5568,stroke-width:1.5px,color:#e2e8f0;
+    style UI_DASHBOARD fill:#141a23,stroke:#0d9488,stroke-width:1.5px,color:#ccfbf1;
+    style UI_CONTROLS fill:#0f2922,stroke:#14b8a6,stroke-width:1.2px,color:#ccfbf1;
+    style UI_TELEMETRY fill:#0f2922,stroke:#14b8a6,stroke-width:1.2px,color:#ccfbf1;
+    style EMERGENCY_ALARMS fill:#141a23,stroke:#dc2626,stroke-width:1.5px,color:#fee2e2;
+    style PDF_ENGINE fill:#141a23,stroke:#9333ea,stroke-width:1.5px,color:#f3e8ff;
+
+    %% High-Contrast Cyan Connection Arrows
+    linkStyle default stroke:#38bdf8,stroke-width:2px;

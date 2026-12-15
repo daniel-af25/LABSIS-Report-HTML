@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ config.extra.report.title }} — {{ config.extra.report.course }} {{ config.extra.report.year }}</title>
+  <link rel="stylesheet" href="css/report.css">
+</head>
+<body>
+  <div class="report-container">
+    <!-- Cabeçalho azul (#0099ff) fiel ao template LABSIS -->
+    <header id="Inicio" class="report-header">
+      <div class="header-main">
+        <h1 class="report-title">{{ config.extra.report.title }}</h1>
+
+        <div class="authors-block">
+          <p class="authors-heading">Autores:</p>
+          <div class="authors-list">
+            {% for author in config.extra.report.authors %}
+            <div class="author-row">
+              <span class="author-name">{{ author.name }}</span>
+              <span class="author-email">
+                {% if author.email %}
+                <a href="mailto:{{ author.email }}">{{ author.email }}</a>
+                {% endif %}
+              </span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="header-brand">
+        {% if config.extra.report.logo %}
+        <img class="brand-logo" src="{{ config.extra.report.logo }}" alt="Logótipo DEE - ISEP">
+        {% endif %}
+        <p class="brand-course">{{ config.extra.report.course }}</p>
+        <p class="brand-year">{{ config.extra.report.year }}</p>
+      </div>
+    </header>
+
+    <!-- Barra de navegação branca com as 7 secções -->
+    <nav class="report-nav" aria-label="Secções do relatório">
+      {% for sec in report_sections %}
+      <a class="nav-item" href="#{{ sec.id }}">{{ sec.title }}</a>
+      {% endfor %}
+    </nav>
+
+    <!-- Separador azul inferior da barra de navegação -->
+    <div class="nav-divider" aria-hidden="true"></div>
+
+    <!-- Área opcional de vídeo / demonstração no topo -->
+    {% if config.extra.report.media and config.extra.report.media.enabled %}
+    <section class="media-showcase" aria-label="Demonstração do projeto">
+      {% set media = config.extra.report.media %}
+      {% if media.type == 'video' %}
+      <video class="showcase-video" controls preload="metadata"{% if media.poster %} poster="{{ media.poster }}"{% endif %}>
+        <source src="{{ media.src }}" type="video/mp4">
+        O seu navegador não suporta a reprodução de vídeo HTML5.
+      </video>
+      {% elif media.link %}
+      <a class="showcase-link" href="{{ media.link }}">
+        <img class="showcase-image" src="{{ media.src }}" alt="{{ media.caption or 'Demonstração do projeto' }}">
+      </a>
+      {% else %}
+      <img class="showcase-image" src="{{ media.src }}" alt="{{ media.caption or 'Demonstração do projeto' }}">
+      {% endif %}
+      {% if media.caption %}
+      <p class="showcase-caption">{{ media.caption }}</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <!-- 7 Secções principais do relatório -->
+    <main class="report-sections">
+      {% for sec in report_sections %}
+      <section class="report-section" aria-labelledby="{{ sec.id }}">
+        <div class="section-header">
+          <div class="section-title-bar">
+            <span class="section-bullet" aria-hidden="true">&bull;</span>
+            <h2 id="{{ sec.id }}">{{ sec.title }}</h2>
+          </div>
+          <div class="section-top-link">
+            <a href="#Inicio">Início</a>
+          </div>
+        </div>
+        <div class="section-body">
+          {{ sec.html | safe }}
+        </div>
+      </section>
+      {% endfor %}
+    </main>
+
+    <!-- Barra de rodapé azul + link Início -->
+    <footer class="report-footer">
+      <div class="footer-bar">
+        <span>{{ config.extra.report.course }} {{ config.extra.report.year }} &mdash; {{ config.extra.report.title }}</span>
+      </div>
+      <div class="footer-top-link">
+        <a href="#Inicio">Início</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Carrega Mermaid apenas se existir algum bloco .mermaid inline no HTML -->
+  <script>
+    (function () {
+      if (document.querySelector('.mermaid')) {
+        var s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js';
+        s.onload = function () {
+          if (window.mermaid) {
+            window.mermaid.initialize({ startOnLoad: true, theme: 'default' });
+          }
+        };
+        document.body.appendChild(s);
+      }
+    })();
+  </script>
+</body>
+</html>

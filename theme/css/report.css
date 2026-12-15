@@ -1,0 +1,564 @@
+/* ==========================================================================
+   LABSIS HTML Report Theme — Fiel ao template oficial DEE / ISEP (#0099ff)
+   ========================================================================== */
+
+:root {
+  --labsis-blue: #0099ff;
+  --labsis-blue-dark: #0077cc;
+  --labsis-bg-body: #eeeeee;
+  --labsis-bg-page: #ffffff;
+  --labsis-text: #1a202c;
+  --labsis-muted: #475569;
+  --labsis-border: #cbd5e1;
+  --font-serif: Georgia, "Times New Roman", Times, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: 12px;
+  background-color: var(--labsis-bg-page);
+  color: var(--labsis-text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.report-container {
+  max-width: 1180px;
+  margin: 0 auto;
+  background-color: var(--labsis-bg-page);
+}
+
+/* --------------------------------------------------------------------------
+   1. Cabeçalho Azul (#0099ff)
+   -------------------------------------------------------------------------- */
+.report-header {
+  background-color: var(--labsis-blue);
+  color: #ffffff;
+  padding: 24px 28px 18px 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  font-family: var(--font-serif);
+}
+
+.header-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 12px;
+}
+
+.report-title {
+  margin: 0 0 18px 0;
+  padding-bottom: 6px;
+  font-size: 2rem;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1.2;
+  color: #ffffff;
+  border-bottom: 1.5px solid #000000;
+}
+
+.authors-block {
+  font-style: italic;
+  font-weight: 700;
+}
+
+.authors-heading {
+  margin: 0 0 6px 0;
+  font-size: 1.15rem;
+}
+
+.authors-list {
+  padding-left: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.author-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 1rem;
+  max-width: 680px;
+}
+
+.author-email a {
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.author-email a:hover {
+  text-decoration: underline;
+}
+
+.header-brand {
+  flex: 0 0 auto;
+  text-align: center;
+  min-width: 180px;
+}
+
+.brand-logo {
+  display: block;
+  margin: 0 auto 8px auto;
+  max-width: 231px;
+  width: 100%;
+  height: auto;
+  background: #ffffff;
+  padding: 4px;
+  border-radius: 2px;
+}
+
+.brand-course {
+  margin: 0 0 2px 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-style: italic;
+}
+
+.brand-year {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-style: italic;
+}
+
+/* --------------------------------------------------------------------------
+   2. Barra de Navegação Branca + Separador Azul
+   -------------------------------------------------------------------------- */
+.report-nav {
+  background-color: #ffffff;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: center;
+  border-left: 1px solid #e2e8f0;
+  border-right: 1px solid #e2e8f0;
+}
+
+.nav-item {
+  display: block;
+  padding: 10px 6px;
+  text-align: center;
+  color: #000000;
+  text-decoration: none;
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.nav-item:hover,
+.nav-item:focus-visible {
+  background-color: #e6f5ff;
+  color: var(--labsis-blue-dark);
+  outline: none;
+}
+
+.nav-divider {
+  height: 18px;
+  background-color: var(--labsis-blue);
+  margin-bottom: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   3. Área Opcional de Vídeo / Demonstração
+   -------------------------------------------------------------------------- */
+.media-showcase {
+  background-color: var(--labsis-bg-body);
+  padding: 24px 20px;
+  text-align: center;
+  margin-bottom: 2px;
+}
+
+.showcase-video,
+.showcase-image {
+  max-width: 560px;
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  border: 1px solid #cbd5e1;
+  background-color: #000000;
+}
+
+.showcase-caption {
+  margin: 10px 0 0 0;
+  font-size: 0.92rem;
+  color: var(--labsis-muted);
+  font-style: italic;
+}
+
+/* --------------------------------------------------------------------------
+   4. Secções do Relatório (Barra Azul + Botão Início + Corpo #eeeeee)
+   -------------------------------------------------------------------------- */
+.report-sections {
+  display: flex;
+  flex-direction: column;
+}
+
+.report-section {
+  margin: 0;
+}
+
+.section-header {
+  display: flex;
+  align-items: stretch;
+  background-color: #ffffff;
+  border-top: 2px solid #ffffff;
+}
+
+.section-title-bar {
+  flex: 1 1 94%;
+  background-color: var(--labsis-blue);
+  color: #000000;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0;
+}
+
+.section-bullet {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.section-title-bar h2 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 1.18rem;
+  font-weight: 600;
+  color: #000000;
+}
+
+.section-top-link,
+.footer-top-link {
+  flex: 0 0 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #ffffff;
+  font-family: var(--font-serif);
+  font-size: 0.85rem;
+}
+
+.section-top-link a,
+.footer-top-link a {
+  color: #000000;
+  text-decoration: none;
+  padding: 4px 8px;
+}
+
+.section-top-link a:hover,
+.footer-top-link a:hover {
+  color: var(--labsis-blue-dark);
+  text-decoration: underline;
+}
+
+.section-body {
+  background-color: var(--labsis-bg-body);
+  padding: 20px 28px 24px 28px;
+  min-height: 90px;
+}
+
+/* --------------------------------------------------------------------------
+   5. Rodapé Azul
+   -------------------------------------------------------------------------- */
+.report-footer {
+  display: flex;
+  align-items: stretch;
+  background-color: #ffffff;
+  border-top: 2px solid #ffffff;
+}
+
+.footer-bar {
+  flex: 1 1 94%;
+  background-color: var(--labsis-blue);
+  color: #ffffff;
+  padding: 5px 14px;
+  margin: 4px 0;
+  font-family: var(--font-serif);
+  font-size: 0.85rem;
+  font-style: italic;
+  display: flex;
+  align-items: center;
+}
+
+/* --------------------------------------------------------------------------
+   6. Tipografia e Elementos Markdown dentro de .section-body
+   -------------------------------------------------------------------------- */
+.section-body > *:first-child {
+  margin-top: 0;
+}
+
+.section-body > *:last-child {
+  margin-bottom: 0;
+}
+
+.section-body h1,
+.section-body h2,
+.section-body h3,
+.section-body h4 {
+  color: #0f172a;
+  margin-top: 1.4em;
+  margin-bottom: 0.55em;
+  line-height: 1.3;
+}
+
+.section-body h3 {
+  font-size: 1.15rem;
+  border-bottom: 1px solid #cbd5e1;
+  padding-bottom: 4px;
+}
+
+.section-body h4 {
+  font-size: 1.02rem;
+}
+
+.section-body p {
+  margin: 0 0 0.9em 0;
+  text-align: justify;
+}
+
+.section-body a {
+  color: #0369a1;
+  text-decoration: underline;
+}
+
+.section-body a:hover {
+  color: #0c4a6e;
+}
+
+.section-body ul,
+.section-body ol {
+  margin: 0 0 1em 0;
+  padding-left: 1.6em;
+}
+
+.section-body li {
+  margin-bottom: 0.35em;
+}
+
+.section-body blockquote {
+  margin: 1em 0;
+  padding: 10px 16px;
+  background-color: #e2e8f0;
+  border-left: 4px solid var(--labsis-blue);
+  color: #1e293b;
+}
+
+.section-body blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.section-body hr {
+  border: none;
+  border-top: 1px solid #cbd5e1;
+  margin: 1.5em 0;
+}
+
+/* Imagens, SVGs e Figuras */
+.section-body img,
+.section-body svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 1.1rem auto;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+}
+
+.section-body figure {
+  margin: 1.2rem auto;
+  text-align: center;
+}
+
+.section-body figcaption {
+  font-size: 0.88rem;
+  color: var(--labsis-muted);
+  font-style: italic;
+  margin-top: 6px;
+}
+
+/* Tabelas */
+.section-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.1em 0;
+  background-color: #ffffff;
+  font-size: 0.94rem;
+}
+
+.section-body thead {
+  background-color: var(--labsis-blue-dark);
+  color: #ffffff;
+}
+
+.section-body th,
+.section-body td {
+  border: 1px solid var(--labsis-border);
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.section-body tbody tr:nth-child(even) {
+  background-color: #f8fafc;
+}
+
+/* Código Inline e Blocos de Código */
+.section-body code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background-color: #e2e8f0;
+  color: #0f172a;
+  padding: 2px 5px;
+  border-radius: 3px;
+}
+
+.section-body pre,
+.section-body .highlight pre {
+  font-family: var(--font-mono);
+  font-size: 0.87rem;
+  line-height: 1.5;
+  background-color: #f8fafc;
+  color: #0f172a;
+  border: 1px solid var(--labsis-border);
+  border-left: 4px solid var(--labsis-blue);
+  border-radius: 4px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  margin: 1em 0;
+}
+
+.section-body pre code {
+  background: transparent;
+  padding: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+/* Admonitions (Notas / Avisos) */
+.section-body .admonition {
+  margin: 1em 0;
+  padding: 10px 14px;
+  background-color: #ffffff;
+  border: 1px solid var(--labsis-border);
+  border-left: 4px solid var(--labsis-blue);
+  border-radius: 4px;
+}
+
+.section-body .admonition-title {
+  font-weight: 700;
+  margin: 0 0 6px 0;
+  color: #0f172a;
+}
+
+.section-body .admonition.warning,
+.section-body .admonition.caution {
+  border-left-color: #d97706;
+}
+
+.section-body .admonition.danger {
+  border-left-color: #dc2626;
+}
+
+/* Diagramas Mermaid inline */
+.section-body .mermaid {
+  background-color: #ffffff;
+  padding: 12px;
+  border: 1px solid var(--labsis-border);
+  border-radius: 4px;
+  text-align: center;
+  margin: 1em 0;
+}
+
+/* --------------------------------------------------------------------------
+   7. Pygments Syntax Highlighting (Offline, tema claro legível)
+   -------------------------------------------------------------------------- */
+.highlight .c, .highlight .ch, .highlight .cm, .highlight .cpf, .highlight .c1, .highlight .cs { color: #64748b; font-style: italic; }
+.highlight .k, .highlight .kc, .highlight .kd, .highlight .kn, .highlight .kp, .highlight .kr, .highlight .kt { color: #0284c7; font-weight: 600; }
+.highlight .o, .highlight .ow { color: #334155; }
+.highlight .m, .highlight .mb, .highlight .mf, .highlight .mh, .highlight .mi, .highlight .mo, .highlight .il { color: #0f766e; }
+.highlight .s, .highlight .sa, .highlight .sb, .highlight .sc, .highlight .dl, .highlight .sd, .highlight .s2, .highlight .se, .highlight .sh, .highlight .si, .highlight .sx, .highlight .sr, .highlight .s1, .highlight .ss { color: #b45309; }
+.highlight .na, .highlight .nb, .highlight .bp { color: #0369a1; }
+.highlight .nc, .highlight .nf, .highlight .fm { color: #4338ca; font-weight: 600; }
+.highlight .nv, .highlight .vc, .highlight .vg, .highlight .vi, .highlight .vm { color: #0f172a; }
+.highlight .cp { color: #7c3aed; font-weight: 600; }
+.highlight .err { color: #dc2626; }
+
+/* --------------------------------------------------------------------------
+   8. Responsividade e Impressão
+   -------------------------------------------------------------------------- */
+@media (max-width: 820px) {
+  body {
+    padding: 0;
+  }
+
+  .report-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .header-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border-top: 1px solid rgba(255, 255, 255, 0.35);
+    padding-top: 14px;
+  }
+
+  .report-nav {
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  }
+
+  .section-body {
+    padding: 16px;
+  }
+}
+
+@media print {
+  body {
+    padding: 0;
+    background: #ffffff;
+  }
+
+  .report-header,
+  .nav-divider,
+  .section-title-bar,
+  .footer-bar,
+  .section-body,
+  .section-body thead {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .section-top-link,
+  .footer-top-link,
+  .report-nav {
+    display: none;
+  }
+
+  .report-section {
+    break-inside: auto;
+  }
+
+  .section-header {
+    break-after: avoid;
+  }
+}
