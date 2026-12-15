@@ -28,15 +28,15 @@ markdown_extensions:
 
 extra:
   report:
-    title: "Sistema de Telemetria Veicular LABSIS"
-    course: "LABSIS"
+    title: "Telemtria Automóvel"
+    course: "LABSI"
     year: "2026"
     logo: "assets/image002.jpg"
     authors:
-      - name: "Nome 1 (Nº)"
-        email: "numero1@isep.ipp.pt"
-      - name: "Nome 2 (Nº)"
-        email: "numero2@isep.ipp.pt"
+      - name: "Daniel Afonso(1240570)"
+        email: "1240570@isep.ipp.pt"
+      - name: "Marcel Silva(Nº)"
+        email: "1240575@isep.ipp.pt"
     media:
       enabled: false
       type: "video"
