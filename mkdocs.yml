@@ -28,14 +28,15 @@ markdown_extensions:
 
 extra:
   report:
-    title: "Telemtria Automóvel"
+    title: "Telemetria Automóvel"
     course: "LABSI"
     year: "2026"
     logo: "assets/image002.jpg"
+    stylesheet: "css/report.css" # Alternativa moderna estilo Node-RED: "css/modern.css"
     authors:
-      - name: "Daniel Afonso(1240570)"
+      - name: "Daniel Afonso (1240570)"
         email: "1240570@isep.ipp.pt"
-      - name: "Marcel Silva(Nº)"
+      - name: "Marcel Silva (1240575)"
         email: "1240575@isep.ipp.pt"
     media:
       enabled: false

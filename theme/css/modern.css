@@ -1,0 +1,720 @@
+/* ==========================================================================
+   LABSIS Cyber Cockpit Modern Theme — Inspirado no Dashboard Node-RED
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@500;700;900&display=swap');
+
+:root {
+  --bg-top: #070c18;
+  --bg-bottom: #03060c;
+  --panel: rgba(13, 20, 36, 0.82);
+  --panel-header: rgba(10, 18, 34, 0.94);
+  --tile: rgba(10, 16, 30, 0.85);
+  --code-bg: #050a14;
+  --border: rgba(6, 182, 212, 0.28);
+  --border-glow: rgba(6, 182, 212, 0.65);
+  --accent: #06b6d4;
+  --accent-soft: #38bdf8;
+  --success: #10b981;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --text-main: #e2e8f0;
+  --text-muted: #94a3b8;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: 'Orbitron', 'Segoe UI', Roboto, monospace;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: 20px 16px 40px 16px;
+  background-color: var(--bg-bottom);
+  background-image:
+    radial-gradient(1000px 700px at 0% 0%, rgba(6, 182, 212, 0.14), transparent 60%),
+    radial-gradient(900px 700px at 100% 100%, rgba(59, 130, 246, 0.10), transparent 60%),
+    linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+  background-attachment: fixed;
+  color: var(--text-main);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.report-container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* --------------------------------------------------------------------------
+   1. Cabeçalho HUD Cockpit
+   -------------------------------------------------------------------------- */
+.report-header {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--accent-soft);
+  border-radius: 16px;
+  padding: 26px 30px;
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 28px;
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow:
+    0 0 28px rgba(6, 182, 212, 0.12),
+    0 20px 42px rgba(0, 0, 0, 0.55);
+}
+
+.header-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.report-title {
+  margin: 0 0 18px 0;
+  padding-bottom: 12px;
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  line-height: 1.25;
+  color: var(--accent-soft);
+  text-shadow: 0 0 14px rgba(6, 182, 212, 0.42);
+  border-bottom: 1px solid var(--border);
+}
+
+.authors-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.authors-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.authors-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.author-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  max-width: 660px;
+  padding: 8px 14px;
+  background: var(--tile);
+  border: 1px solid rgba(6, 182, 212, 0.20);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+}
+
+.author-name {
+  font-weight: 600;
+  color: #f8fafc;
+  font-size: 0.96rem;
+}
+
+.author-email a {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  color: var(--accent-soft);
+  text-decoration: none;
+}
+
+.author-email a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.header-brand {
+  flex: 0 0 auto;
+  text-align: center;
+  min-width: 200px;
+  padding: 14px 16px;
+  background: var(--tile);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.brand-logo {
+  display: block;
+  margin: 0 auto 10px auto;
+  max-width: 190px;
+  width: 100%;
+  height: auto;
+  background: #ffffff;
+  padding: 6px 10px;
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.brand-course {
+  margin: 0 0 4px 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--accent-soft);
+  text-shadow: 0 0 10px rgba(6, 182, 212, 0.35);
+}
+
+.brand-year {
+  display: inline-block;
+  margin: 0;
+  padding: 2px 12px;
+  border-radius: 9999px;
+  background: rgba(6, 182, 212, 0.14);
+  border: 1px solid var(--border);
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--success);
+}
+
+/* --------------------------------------------------------------------------
+   2. Barra de Navegação Sticky + Divisória Neon
+   -------------------------------------------------------------------------- */
+.report-nav {
+  position: sticky;
+  top: 10px;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px;
+  background: rgba(7, 12, 24, 0.88);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 8px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  color: var(--text-main);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  transition: all 0.18s ease;
+}
+
+.nav-item:hover,
+.nav-item:focus-visible {
+  background: rgba(6, 182, 212, 0.16);
+  border-color: var(--border-glow);
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(6, 182, 212, 0.28);
+  outline: none;
+}
+
+.nav-divider {
+  height: 2px;
+  margin: 16px 0 22px 0;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--accent-soft), transparent);
+  opacity: 0.75;
+}
+
+/* --------------------------------------------------------------------------
+   3. Área Opcional de Vídeo / Demonstração
+   -------------------------------------------------------------------------- */
+.media-showcase {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 24px;
+  text-align: center;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.45);
+}
+
+.showcase-video,
+.showcase-image {
+  max-width: 680px;
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  border-radius: 10px;
+  border: 1px solid var(--border-glow);
+  background-color: #000000;
+  box-shadow: 0 0 24px rgba(6, 182, 212, 0.16);
+}
+
+.showcase-caption {
+  margin: 12px 0 0 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* --------------------------------------------------------------------------
+   4. Secções em Cartões Glassmorphism
+   -------------------------------------------------------------------------- */
+.report-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.report-section {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 22px;
+  background: linear-gradient(90deg, rgba(6, 182, 212, 0.16), rgba(10, 18, 34, 0.92));
+  border-bottom: 1px solid var(--border);
+}
+
+.section-title-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.section-bullet {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--success);
+  color: transparent;
+  font-size: 0;
+  flex: 0 0 10px;
+  box-shadow: 0 0 10px var(--success), 0 0 4px #ffffff;
+}
+
+.section-title-bar h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--accent-soft);
+  text-shadow: 0 0 10px rgba(6, 182, 212, 0.32);
+  scroll-margin-top: 84px;
+}
+
+.section-top-link a,
+.footer-top-link a {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: rgba(10, 16, 30, 0.85);
+  color: var(--accent-soft);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  transition: all 0.15s ease;
+}
+
+.section-top-link a:hover,
+.footer-top-link a:hover {
+  background: rgba(6, 182, 212, 0.22);
+  border-color: var(--accent-soft);
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(6, 182, 212, 0.35);
+}
+
+.section-body {
+  padding: 24px 28px 28px 28px;
+}
+
+/* --------------------------------------------------------------------------
+   5. Rodapé HUD
+   -------------------------------------------------------------------------- */
+.report-footer {
+  margin-top: 26px;
+  padding: 14px 22px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  backdrop-filter: blur(14px);
+}
+
+.footer-bar {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* --------------------------------------------------------------------------
+   6. Conteúdo Markdown em Dark Cockpit
+   -------------------------------------------------------------------------- */
+.section-body > *:first-child {
+  margin-top: 0;
+}
+
+.section-body > *:last-child {
+  margin-bottom: 0;
+}
+
+.section-body h1,
+.section-body h2,
+.section-body h3,
+.section-body h4 {
+  color: #f8fafc;
+  margin-top: 1.5em;
+  margin-bottom: 0.6em;
+  line-height: 1.3;
+}
+
+.section-body h3 {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--accent-soft);
+  border-bottom: 1px solid rgba(6, 182, 212, 0.22);
+  padding-bottom: 6px;
+}
+
+.section-body h4 {
+  font-size: 1rem;
+  color: #f1f5f9;
+}
+
+.section-body p {
+  margin: 0 0 0.95em 0;
+  color: var(--text-main);
+  text-align: justify;
+}
+
+.section-body strong {
+  color: #f8fafc;
+}
+
+.section-body a {
+  color: var(--accent-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.section-body a:hover {
+  color: #ffffff;
+}
+
+.section-body ul,
+.section-body ol {
+  margin: 0 0 1.05em 0;
+  padding-left: 1.6em;
+}
+
+.section-body li {
+  margin-bottom: 0.4em;
+}
+
+.section-body li::marker {
+  color: var(--accent);
+}
+
+.section-body blockquote {
+  margin: 1.1em 0;
+  padding: 12px 18px;
+  background: rgba(6, 182, 212, 0.08);
+  border: 1px solid rgba(6, 182, 212, 0.24);
+  border-left: 4px solid var(--accent-soft);
+  border-radius: 8px;
+  color: #e2e8f0;
+}
+
+.section-body blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.section-body hr {
+  border: none;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-glow), transparent);
+  margin: 1.6em 0;
+}
+
+/* Imagens, SVGs e Figuras */
+.section-body img,
+.section-body svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 1.2rem auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+.section-body figure {
+  margin: 1.2rem auto;
+  text-align: center;
+}
+
+.section-body figcaption {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  font-style: italic;
+  margin-top: 8px;
+}
+
+/* Tabelas estilo Telemetria */
+.section-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.2em 0;
+  background: var(--tile);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 0.93rem;
+}
+
+.section-body thead {
+  background: rgba(6, 182, 212, 0.18);
+  color: var(--accent-soft);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.section-body th,
+.section-body td {
+  border: 1px solid rgba(6, 182, 212, 0.18);
+  padding: 10px 14px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.section-body tbody tr:nth-child(even) {
+  background: rgba(15, 23, 42, 0.65);
+}
+
+.section-body tbody tr:hover {
+  background: rgba(6, 182, 212, 0.08);
+}
+
+/* Código Inline e Blocos de Código */
+.section-body code {
+  font-family: var(--font-mono);
+  font-size: 0.87em;
+  background: rgba(6, 182, 212, 0.12);
+  color: #7dd3fc;
+  border: 1px solid rgba(6, 182, 212, 0.22);
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+.section-body pre,
+.section-body .highlight pre {
+  font-family: var(--font-mono);
+  font-size: 0.87rem;
+  line-height: 1.55;
+  background: var(--code-bg);
+  color: #e2e8f0;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent-soft);
+  border-radius: 10px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  margin: 1.1em 0;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+
+.section-body pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+/* Admonitions (Notas / Avisos) */
+.section-body .admonition {
+  margin: 1.1em 0;
+  padding: 12px 16px;
+  background: var(--tile);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent-soft);
+  border-radius: 10px;
+}
+
+.section-body .admonition-title {
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  font-weight: 700;
+  margin: 0 0 6px 0;
+  color: var(--accent-soft);
+}
+
+.section-body .admonition.warning,
+.section-body .admonition.caution {
+  border-left-color: var(--warning);
+}
+
+.section-body .admonition.warning .admonition-title,
+.section-body .admonition.caution .admonition-title {
+  color: var(--warning);
+}
+
+.section-body .admonition.danger {
+  border-left-color: var(--danger);
+}
+
+.section-body .admonition.danger .admonition-title {
+  color: var(--danger);
+}
+
+/* Diagramas Mermaid inline */
+.section-body .mermaid {
+  background: #0f172a;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  text-align: center;
+  margin: 1.1em 0;
+}
+
+/* --------------------------------------------------------------------------
+   7. Pygments Syntax Highlighting (Dark Cyber Mode, 100% Offline)
+   -------------------------------------------------------------------------- */
+.highlight .c, .highlight .ch, .highlight .cm, .highlight .cpf, .highlight .c1, .highlight .cs { color: #64748b; font-style: italic; }
+.highlight .k, .highlight .kc, .highlight .kd, .highlight .kn, .highlight .kp, .highlight .kr, .highlight .kt { color: #38bdf8; font-weight: 600; }
+.highlight .o, .highlight .ow { color: #94a3b8; }
+.highlight .m, .highlight .mb, .highlight .mf, .highlight .mh, .highlight .mi, .highlight .mo, .highlight .il { color: #f59e0b; }
+.highlight .s, .highlight .sa, .highlight .sb, .highlight .sc, .highlight .dl, .highlight .sd, .highlight .s2, .highlight .se, .highlight .sh, .highlight .si, .highlight .sx, .highlight .sr, .highlight .s1, .highlight .ss { color: #34d399; }
+.highlight .na, .highlight .nb, .highlight .bp { color: #7dd3fc; }
+.highlight .nc, .highlight .nf, .highlight .fm { color: #c084fc; font-weight: 600; }
+.highlight .nv, .highlight .vc, .highlight .vg, .highlight .vi, .highlight .vm { color: #f8fafc; }
+.highlight .cp { color: #f472b6; font-weight: 600; }
+.highlight .err { color: #ef4444; }
+
+/* --------------------------------------------------------------------------
+   8. Responsividade e Impressão
+   -------------------------------------------------------------------------- */
+@media (max-width: 860px) {
+  body {
+    padding: 10px;
+  }
+
+  .report-header {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 20px;
+  }
+
+  .report-title {
+    font-size: 1.45rem;
+  }
+
+  .header-brand {
+    width: 100%;
+  }
+
+  .report-nav {
+    position: static;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  }
+
+  .section-body {
+    padding: 18px;
+  }
+
+  .section-body table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+@media print {
+  body {
+    padding: 0;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .report-header,
+  .report-section,
+  .report-footer {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+  }
+
+  .report-title,
+  .section-title-bar h2,
+  .section-body h3,
+  .brand-course {
+    color: #0369a1 !important;
+    text-shadow: none !important;
+  }
+
+  .section-body p,
+  .section-body li,
+  .author-name {
+    color: #0f172a !important;
+  }
+
+  .report-nav,
+  .section-top-link,
+  .footer-top-link {
+    display: none;
+  }
+
+  .section-header {
+    break-after: avoid;
+  }
+}

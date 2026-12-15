@@ -12,6 +12,8 @@ Descreva aqui os ensaios realizados em bancada e em ambiente real para validar c
 | Latência de transmissão | — | — | — |
 | Precisão térmica / inercial | — | — | — |
 
+
+
 ### Demonstração e Capturas de Ecrã
 
 Adicione aqui gráficos, capturas de ecrã do dashboard ou fotografias dos ensaios (colocando os ficheiros em `docs/assets/`).
