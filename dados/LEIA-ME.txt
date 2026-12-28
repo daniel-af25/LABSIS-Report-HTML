@@ -1,0 +1,21 @@
+DADOS DO RELATORIO - Telemetria Automovel, LABSI 2026/2027
+
+debriefs/  Relatorios de viagem gerados pelo sistema (PDF).
+csv/       Dados das viagens, a 5 amostras por segundo.
+             viagem_*    versao usada no relatorio
+             original_*  dados de 28/12 tal como foram gravados, antes da correcao
+esquema/   Esquema eletrico da PCB V3.
+
+Privacidade: a posicao e o rumo (colunas lat, lon e heading_deg) estao vazios a menos de 1 km de cada
+partida e chegada, e essas zonas estao desfocadas nos mapas. Os restantes valores nao foram alterados.
+
+Colunas principais do CSV:
+  elapsed_s                              tempo de viagem (s)
+  speed_kmh                              velocidade do GPS (km/h)
+  accel_x_raw_g, _y_, _z_                aceleracao lateral, longitudinal e vertical (g)
+  accel_lat_comp_g, accel_lon_comp_g     aceleracao sem o desvio do sensor e a inclinacao (g)
+  gyro_x_dps, gyro_y_dps, gyro_z_dps     velocidade angular (graus/s)
+  kamm_index                             utilizacao do limite do automovel (acima de 1 e um incidente)
+  lux                                    luminosidade (lux)
+  gps_estimated                          diferente de 0: posicao e velocidade estimadas, sem sinal de GPS
+  board_moving                           1: placa segurada a mao, nao conta para a pontuacao
