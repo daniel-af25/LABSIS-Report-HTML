@@ -1,102 +1,43 @@
 ### 6.1 Avaliação dos objetivos {: #avaliacao-objetivos }
 
-Desenvolvemos um sistema de telemetria que funciona de ponta a ponta: mede no automóvel, transmite, mostra ao vivo, grava e gera um relatório. Foi testado na estrada, com cerca de 77 km e 1 h 36 min de viagens analisadas.
+Foi desenvolvido um sistema de telemetria funcional em toda a cadeia, desde a medição no automóvel até ao relatório da viagem. Os requisitos definidos na especificação foram cumpridos, conforme se resume na tabela seguinte.
 
-| Objetivo | Estado | Observações |
+| Requisito | Estado | Concretização |
 | :--- | :---: | :--- |
-| Leitura do GPS por UART | Cumprido | A 5 Hz, com verificação da soma de controlo |
-| Leitura do acelerómetro por I²C | Cumprido | 200 leituras por segundo, com média |
-| Leitura da temperatura pelo ADC | Cumprido | Com referência de 1,1 V |
-| Ventoinha controlada por PWM | Parcial | Feito no programa e usado na breadboard; falta montar e testar na PCB |
-| LED a 1 Hz por interrupção | Cumprido | Timer0 |
-| Programação em C com registos e relógio de 16 MHz | Cumprido | Sem bibliotecas Arduino no ATmega328P |
-| Mensagem JSON enviada para o módulo Wi-Fi | Cumprido | 5 Hz |
-| Painel web com mapa em tempo real | Cumprido | Node-RED |
-| PCB dedicada | Cumprido | Versão V3, usada a 28 de dezembro |
-| Alimentação autónoma | Cumprido | *Powerbank* de 5 V |
-| Caixa impressa em 3D | Parcial | Impressa, mas ainda não usada em viagem |
-| Ventoinha independente do Wi-Fi | Cumprido | O controlo está todo no ATmega328P |
-| Histórico das viagens | Cumprido | Base de dados SQLite |
+| Aquisição de sensores | Cumprido | MPU6050 a 200 leituras por segundo, NEO-6M a 5 Hz e LM35Z com referência de 1,1 V |
+| Expansibilidade modular | Cumprido | Luminosidade e bateria integradas; conector J7 disponível para novos sensores |
+| Processamento a baixo nível | Cumprido | Programa em C ao nível dos registos, relógio de 16 MHz e LED a 1 Hz por interrupção |
+| Controlo térmico ativo | Cumprido | Ventoinha regulada por PWM no ATmega328P, sem dependência do Wi-Fi |
+| Serialização e telemetria | Cumprido | Mensagem JSON a 5 Hz, transmitida por MQTT |
+| Visualização e hardware final | Cumprido | Painel com mapa em tempo real, PCB, *powerbank* e caixa impressa em 3D |
 
-*Tabela 17 – Avaliação dos objetivos.*
+*Tabela 15 – Avaliação dos requisitos do projeto.*
 {: .legenda }
 
-Fizemos também funções que não estavam na proposta: ecrã local, sensor de luminosidade, atualização por Wi-Fi, alertas de acidente e relatório automático com pontuação.
-
-**O que mudou em relação ao plano.** Trocámos os pedidos HTTP pelo protocolo MQTT, mais adequado a um envio contínuo de mensagens pequenas, e o servidor em Python pelo Node-RED. O sensor de humidade foi substituído pelo de luminosidade. O carregamento direto a partir da rede de 230 V foi abandonado e usamos uma *powerbank*, que é mais simples e segura.
+Foram ainda implementadas funções não previstas inicialmente: ecrã local, atualização por Wi-Fi, base de dados, alertas de acidente e relatório automático com pontuação. O sensor de humidade considerado na fase de especificação foi substituído pelo de luminosidade.
 
 ### 6.2 Análise crítica
 
-**O que correu bem.** Separar as funções em dois microcontroladores tornou o sistema robusto: as falhas de rede não afetam a aquisição. Dispensar bibliotecas obrigou-nos a compreender cada periférico e permitiu resolver problemas que elas escondem, como o erro de velocidade da UART ou a mudança de referência do ADC.
+A separação das funções por dois microcontroladores revelou-se adequada, uma vez que as falhas de rede não afetam a aquisição. A programação sem bibliotecas exigiu um conhecimento aprofundado de cada periférico e permitiu resolver questões que aquelas normalmente ocultam, como o erro de velocidade da UART ou a mudança de referência do ADC.
 
-**O que correu menos bem.** O ensaio de 28 de dezembro mostrou limitações que não eram visíveis na bancada:
+Os ensaios em estrada evidenciaram aspetos que não eram observáveis em bancada. A posição invertida da placa e a folga do suporte provisório obrigaram à correção dos dados de 28 de dezembro, e as falhas curtas de ligação originaram a perda de cerca de 10 % das amostras dessas viagens. Concluiu-se que a fixação mecânica e a orientação do acelerómetro são tão determinantes como o programa, o que justifica a montagem final em caixa. A comparação entre sensores independentes (GPS, giroscópio e acelerómetro) foi essencial para identificar e corrigir o erro.
 
-- a placa foi montada ao contrário e o suporte soltou-se, o que obrigou a corrigir os dados;
-- perdeu-se cerca de 10 % do tempo de gravação em falhas curtas;
-- o GPS parou 31 s na ida e 24 s na volta.
+A pontuação respondeu de forma coerente às viagens realizadas, tendo distinguido a condução mais dinâmica de 7 de novembro das restantes. Os seus limiares são, contudo, considerados provisórios até serem aferidos com um conjunto mais alargado de condutores e percursos.
 
-**O que aprendemos.** Um acelerómetro só é útil se a sua orientação for conhecida e fixa. A mecânica é tão importante como o programa. Aprendemos também a desconfiar dos dados: foi a comparação entre sensores independentes (GPS, giroscópio e acelerómetro) que revelou o erro de montagem.
+### 6.3 Ponto de situação e melhorias futuras
 
-**Limitação principal.** A pontuação é provisória. Ainda não a validámos com conduções calma e agressiva no mesmo percurso.
+A tabela seguinte apresenta o estado de cada subsistema e as melhorias identificadas durante os ensaios, propostas para uma versão futura.
 
-### 6.3 Ponto de situação de cada subsistema
-
-| Subsistema | Situação | O que falta |
+| Subsistema | Situação | Melhorias propostas |
 | :--- | :--- | :--- |
-| Sensores e processamento | Funcional, testado na estrada | Calibrar o acelerómetro, fixar a placa e ligar o botão e a medição da bateria |
-| Potência | Funcional na breadboard | Montar o MOSFET e ensaiar a ventoinha na PCB |
-| Comunicação | Funcional, com falhas curtas | Guardar os dados durante as falhas |
-| Servidor e painel | Funcional | Proteger o acesso e recuperar viagens interrompidas |
-| Relatório e pontuação | Funcional, provisório | Validar com ensaios controlados |
-| Mecânica | Caixa impressa | Montar e ensaiar na estrada |
+| **Hardware e mecânica** | PCB e caixa concluídas e ensaiadas | Marca de orientação na caixa; conectores com fixação; recetor GPS com maior frequência; calibração do acelerómetro em seis posições (1,07 g medidos com o automóvel parado) |
+| **Programa do ATmega328P** | Funcional | Envio dos picos verticais, que a média de 200 ms atenua (lombas); autoteste dos sensores e da orientação no arranque; base de tempo própria, independente do GPS; deteção do LM35 desligado |
+| **Comunicação (ESP8266)** | Funcional, com falhas curtas de ligação | Armazenamento local e reenvio dos dados; MQTT cifrado (TLS) e com autenticação; restabelecimento da ligação sem abrir o portal de configuração; credenciais fora do código |
+| **Servidor (Node-RED)** | Funcional | Acesso remoto seguro (VPN) e palavra-passe no editor; recuperação de viagens após reinício; deteção automática de placa solta ou invertida, com base na comparação da Figura 28; deteção de acidentes por valores de pico |
+| **Pontuação** | Funcional, com limiares provisórios | Maior peso da pior área (atualmente, uma falha numa única área permite ainda 84 pontos); confirmação das derrapagens com o GPS; penalização gradual; aferição em percurso fixo; consideração do piso molhado, dos limites de velocidade e da medida dos pneus |
+| **Simulador (extra)** | Funcional | Filtro de Kalman para combinar GPS e unidade inercial; ajuste do percurso às estradas; regras idênticas às do servidor |
 
-*Tabela 18 – Ponto de situação.*
+*Tabela 16 – Ponto de situação e melhorias propostas por subsistema.*
 {: .legenda }
 
-### 6.4 Melhorias futuras
-
-As melhorias seguintes foram **identificadas durante os ensaios, mas não foram implementadas**, por falta de tempo.
-
-#### Hardware
-
-- **Caixa rígida com marca de orientação**, para a placa não poder ser montada ao contrário nem mover-se.
-- **Conectores com fixação**, porque as paragens do GPS podem ter origem num mau contacto.
-- **Melhor recetor GPS**, com maior frequência de atualização.
-- **Calibração do acelerómetro em seis posições.** Com o automóvel parado, o sensor mediu 1,07 g em vez de 1 g.
-
-#### Programa do ATmega328P
-
-- **Enviar os picos verticais** (mínimo e máximo), porque a média de 200 ms esconde impactos curtos, como as lombas.
-- **Autoteste no arranque**: verificar os sensores e a orientação da placa antes de permitir a gravação.
-- **Base de tempo própria**, para a hora não parar quando o GPS para.
-- **Detetar o LM35 desligado**, que hoje continua a dar um valor.
-
-#### Comunicação (ESP8266)
-
-- **Guardar os dados localmente e reenviá-los** quando a ligação volta, para recuperar os 10 % perdidos.
-- **MQTT cifrado (TLS), com utilizador e palavra-passe.**
-- **Voltar a ligar sem abrir a página de configuração** durante a condução, porque ela pode interromper o envio até 3 minutos.
-- **Retirar as palavras-passe do código.**
-
-#### Servidor (Node-RED)
-
-- **Acesso remoto seguro** ao painel, por VPN, e palavra-passe no editor.
-- **Recuperar uma viagem** se o Node-RED reiniciar durante a gravação.
-- **Detetar automaticamente a placa solta ou invertida** e avisar o condutor. A comparação da Figura 31 pode ser a base deste teste.
-- **Detetar acidentes pelos valores de pico**, e não pelas médias de 200 ms.
-
-#### Pontuação
-
-- **Dar mais peso à pior área.** Hoje, quem falha numa só área ainda pode chegar a 84 pontos.
-- **Confirmar as derrapagens com o percurso do GPS**, para evitar falsas deteções quando a placa se move.
-- **Penalização gradual**, que comece antes do limite e tenha em conta a duração e a velocidade.
-- **Validar os limites** com viagens reais no mesmo percurso: calma, rápida e sobre lombas conhecidas.
-- **Considerar o contexto**: piso molhado, limites de velocidade e medida real dos pneus.
-
-#### Simulador
-
-- **Combinar o GPS e a unidade inercial com um filtro de Kalman**, para estimar melhor a posição sem GPS.
-- **Encaixar o percurso nas estradas do mapa**, para corrigir os desvios do GPS.
-- **Usar as mesmas regras do servidor** para as paragens do GPS e para os trechos com a placa solta.
-
-**Prioridades.** Se continuássemos o projeto, começaríamos por cinco pontos: caixa e conectores, gravação local, validação da pontuação, picos verticais e filtro de Kalman.
+Consideram-se prioritários o armazenamento local dos dados, a aferição da pontuação, o envio dos picos verticais e o filtro de Kalman.

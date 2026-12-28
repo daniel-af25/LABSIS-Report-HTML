@@ -7,7 +7,8 @@ csv/       Dados das viagens, a 5 amostras por segundo.
 esquema/   Esquema eletrico da PCB V3.
 
 Privacidade: a posicao e o rumo (colunas lat, lon e heading_deg) estao vazios a menos de 1 km de cada
-partida e chegada, e essas zonas estao desfocadas nos mapas. Os restantes valores nao foram alterados.
+partida e chegada, e essas zonas estao desfocadas nos mapas de 7/11 e de 28/12. Os restantes valores nao
+foram alterados.
 
 Colunas principais do CSV:
   elapsed_s                              tempo de viagem (s)

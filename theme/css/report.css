@@ -409,6 +409,8 @@ body {
   color: #ffffff;
 }
 
+.section-body thead a { color: #ffffff; }
+
 .section-body th,
 .section-body td {
   border: 1px solid var(--labsis-border);
@@ -574,6 +576,9 @@ body {
 
 .section-body pre.mermaid { white-space: normal; overflow-x: auto; }
 .section-body pre.mermaid svg { box-shadow: none; margin: 0 auto; }
+.section-body pre.mermaid svg { max-height: 760px; }
+.section-body img[src$="arquitetura_geral.png"] { max-width: 620px; width: 100%; }
+.section-body img[src$="caixa_3d.jpg"], .section-body img[src$="placeholder_pcb_caixa.svg"], .section-body img[src$="simulador.jpg"] { max-width: 720px; width: 100%; }
 .section-body pre.mermaid p { margin: 0; text-align: center; }
 
 /* --------------------------------------------------------------------------
@@ -593,7 +598,7 @@ body {
 /* --------------------------------------------------------------------------
    8. Responsividade e Impressão
    -------------------------------------------------------------------------- */
-@media (max-width: 820px) {
+@media screen and (max-width: 820px) {
   body {
     padding: 0;
   }
@@ -633,7 +638,19 @@ body {
 
 }
 
+@page { size: A4; margin: 11mm; }
+
 @media print {
+  .section-body { font-size: 0.78rem; line-height: 1.42; padding: 8px 12px; }
+  .section-body h3, .section-body h4 { break-after: avoid; margin: 0.9em 0 0.4em 0; }
+  .section-body th, .section-body td { padding: 3px 6px; }
+  .section-body p.legenda { font-size: 0.72rem; margin-bottom: 1em; }
+  .section-body pre.mermaid { padding: 6px; }
+  .section-body video { max-height: 330px; }
+  .section-body pre.mermaid svg { max-height: 370px; min-width: 0; }
+  .section-body img { max-height: 400px; width: auto; }
+  .section-body tr, .section-body pre.mermaid, .section-body figure { break-inside: avoid; }
+
   body {
     padding: 0;
     background: #ffffff;

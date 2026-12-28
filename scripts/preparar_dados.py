@@ -3,7 +3,7 @@
     .venv/Scripts/python scripts/preparar_dados.py "<pasta trips>"
 
 Por privacidade, retira a posição e o rumo a menos de 1 km de cada partida e chegada e desfoca essas zonas
-nos mapas dos PDF. Todos os outros valores ficam iguais. Precisa de Pillow e do pdftoppm.
+nos mapas dos PDF indicados em DEBRIEFS. Todos os outros valores ficam iguais. Precisa de Pillow e do pdftoppm.
 """
 
 import csv
@@ -20,13 +20,15 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "dados"
 IMG = ROOT / "docs" / "assets" / "debriefs"
 RAIO_KM = 1.0
+FIM_PAGINA2 = {"2026-11-07": 0.91}  # Altura útil da página 2, em fração: esta viagem tem oito incidentes
 
 # nome no relatório: (viagem, zonas a desfocar na página 2, em fração da largura e da altura: x0, y0, x1, y1)
 DEBRIEFS = {
-    "2026-12-28_ida": ("20261228_134644_C", [(0.44, 0.165, 0.59, 0.232), (0.43, 0.355, 0.58, 0.422), (0.672, 0.552, 0.925, 0.592)]),
-    "2026-12-28_volta": ("20261228_153945_FULL", [(0.44, 0.165, 0.59, 0.232), (0.43, 0.355, 0.58, 0.422)]),
-    "2026-11-17_17h21": ("20261117_172131", [(0.58, 0.29, 0.90, 0.445), (0.17, 0.25, 0.34, 0.335)]),
-    "2026-11-17_17h52": ("20261117_175207", [(0.68, 0.24, 0.914, 0.36), (0.12, 0.24, 0.33, 0.35)]),
+    "2026-12-28_ida": ("20261228_134644_C", [(0.49, 0.186, 0.585, 0.214), (0.478, 0.376, 0.575, 0.404), (0.672, 0.552, 0.925, 0.592)]),
+    "2026-12-28_volta": ("20261228_153945_FULL", [(0.49, 0.186, 0.585, 0.214), (0.478, 0.376, 0.575, 0.404)]),
+    "2026-11-07": ("20261107_172947_FULL", [(0.555, 0.160, 0.64, 0.190), (0.40, 0.406, 0.48, 0.434)]),
+    "2026-11-17_17h21": ("20261117_172131", []),
+    "2026-11-17_17h52": ("20261117_175207", []),
 }
 CSV = {f"viagem_{n}": v[0] for n, v in DEBRIEFS.items()} | {
     "original_2026-12-28_ida": "20261228_134644",
@@ -77,10 +79,10 @@ def main(trips):
             w, hgt = p2.size
             for x0, y0, x1, y1 in zonas:
                 caixa = tuple(int(v) for v in (x0 * w, y0 * hgt, x1 * w, y1 * hgt))
-                p2.paste(p2.crop(caixa).filter(ImageFilter.GaussianBlur(26)), caixa[:2])
+                p2.paste(p2.crop(caixa).filter(ImageFilter.GaussianBlur(14)), caixa[:2])
             p1.save(OUT / "debriefs" / f"debrief_{nome}.pdf", save_all=True, append_images=[p2], resolution=150, quality=88)
             for k, p in ((1, p1), (2, p2)):
-                p = p.crop((int(0.06 * w), int(0.04 * hgt), int(0.94 * w), int((0.90 if k == 1 else 0.61) * hgt)))
+                p = p.crop((int(0.06 * w), int(0.04 * hgt), int(0.94 * w), int((0.90 if k == 1 else FIM_PAGINA2.get(nome, 0.61)) * hgt)))
                 p.save(IMG / f"{nome}_{k}.jpg", quality=82, optimize=True)
 
     shutil.copyfile(trips / "Telemetria V3" / "Esquema_Telemetria_Automovel.pdf", OUT / "esquema" / "esquema_eletrico_v3.pdf")

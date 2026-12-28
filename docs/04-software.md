@@ -1,4 +1,4 @@
-O software tem três partes: o programa do ATmega328P (versão 15), o programa do ESP8266 e o servidor. Os fluxogramas usam os símbolos normalizados:
+O software é composto por três partes: o programa do ATmega328P (versão 15), o programa do ESP8266 e o servidor. Os fluxogramas seguem a simbologia normalizada:
 
 ```mermaid
 flowchart LR
@@ -9,12 +9,12 @@ flowchart LR
 
 #### 4.1.1 Organização
 
-O programa está escrito em C, diretamente sobre os registos, e divide-se em dois ficheiros:
+O programa foi desenvolvido em C, com acesso direto aos registos, e está organizado em dois ficheiros:
 
-- `main.c`: tudo o que mexe no hardware;
-- `telemetry_logic.h`: apenas cálculos e decisões, sem registos, para os podermos testar num PC.
+- `main.c`: rotinas de interação com o hardware;
+- `telemetry_logic.h`: cálculos e decisões independentes do hardware, o que permite o seu teste num computador.
 
-A regra principal é **nunca esperar** no ciclo principal. As interrupções fazem o trabalho curto e urgente, e o ciclo principal repete três tarefas.
+O programa segue uma estrutura **não bloqueante**: as interrupções executam as operações breves e prioritárias, e o ciclo principal repete três tarefas.
 
 ```mermaid
 flowchart TB
@@ -33,7 +33,7 @@ flowchart TB
 *Figura 13 – Ciclo principal do ATmega328P.*
 {: .legenda }
 
-O ciclo não tem fim, por isso o fluxograma não tem o símbolo "Fim". Se o programa bloquear durante 2 s, o *watchdog* reinicia a placa.
+O ciclo é infinito, pelo que o fluxograma não inclui o símbolo de fim. Caso o programa bloqueie durante 2 s, o *watchdog* reinicia a placa.
 
 #### 4.1.2 Configuração dos periféricos
 
@@ -57,10 +57,10 @@ O ciclo não tem fim, por isso o fluxograma não tem o símbolo "Fim". Se o prog
 | **Watchdog** | `wdt_enable()` | `WDTO_2S` | Reinício ao fim de 2 s. É desligado logo no arranque (`.init3`) |
 | **GPIO** | `DDRB`, `PORTB`, `PINB` | PB0 entrada; PB1 e PB2 saídas | Botão, LED e ventoinha |
 
-*Tabela 9 – Configuração dos registos do ATmega328P [[9]](#ref-9).*
+*Tabela 8 – Configuração dos registos do ATmega328P [[9]](#ref-9).*
 {: .legenda }
 
-**Erro da UART a 115 200 bps.** Com um cristal de 16 MHz não é possível obter exatamente 115 200 bps. O valor mais próximo é 117 647 bps, um erro de +2,1 %. Está dentro do erro total que o recetor tolera (3,9 %), mas acima dos 1,5 % recomendados pelo fabricante [[9]](#ref-9). A ligação ao ESP8266 funciona com este erro. Os comandos enviados ao GPS a 115 200 bps são mais sensíveis, por isso são gerados por software, com 139 ciclos por bit: 16 MHz / 139 = 115 108 bps, um erro de apenas −0,08 %.
+**Erro da UART a 115 200 bps.** Com um cristal de 16 MHz, o valor mais próximo de 115 200 bps é 117 647 bps, o que corresponde a um erro de +2,1 %. Este valor é inferior ao erro total tolerado pelo recetor (3,9 %), embora superior ao recomendado pelo fabricante (1,5 %) [[9]](#ref-9). A comunicação com o ESP8266 decorre sem dificuldades nestas condições. Os comandos enviados ao GPS, mais sensíveis a este desvio, são gerados por software com 139 ciclos por bit (16 MHz / 139 = 115 108 bps), o que reduz o erro para −0,08 %.
 
 **Configuração dos sensores**
 
@@ -77,7 +77,7 @@ O ciclo não tem fim, por isso o fluxograma não tem o símbolo "Fim". Se o prog
 | | `CFG-SBAS`, `CFG-RXM` | SBAS desligado e modo de desempenho máximo |
 | | `CFG-PRT` | Passa a UART do GPS para 115 200 bps |
 
-*Tabela 10 – Configuração dos sensores.*
+*Tabela 9 – Configuração dos sensores.*
 {: .legenda }
 
 #### 4.1.3 Interrupções
@@ -115,11 +115,11 @@ flowchart TB
 *Figura 14 – As três rotinas de interrupção.*
 {: .legenda }
 
-O LED muda de estado a cada 500 ms, dentro da interrupção, o que dá **exatamente 1 Hz**, seja qual for a carga do ciclo principal. Escrever 1 em `PINB` inverte o pino numa única instrução.
+A comutação do LED a cada 500 ms, realizada na interrupção, assegura uma frequência de **1 Hz**, independentemente da carga do ciclo principal.
 
 #### 4.1.4 Configuração do GPS no arranque
 
-O GPS pode estar a 9600 bps (acabou de ser ligado) ou a 115 200 bps (só a placa foi reiniciada). O programa descobre a velocidade antes de o configurar.
+No arranque, o GPS pode encontrar-se a 9600 bps (após ser alimentado) ou a 115 200 bps (se apenas a placa tiver sido reiniciada). O programa identifica a velocidade antes de proceder à configuração.
 
 ```mermaid
 flowchart TB
@@ -140,7 +140,7 @@ flowchart TB
 *Figura 15 – Configuração do GPS.*
 {: .legenda }
 
-Se o GPS perder a alimentação durante a viagem, volta à configuração de fábrica. O programa deteta-o (chegam bytes, mas nenhuma frase válida durante 3 s), muda-lhe a velocidade e reconfigura-o, sem reiniciar a placa.
+Caso o GPS perca a alimentação durante a viagem, o programa deteta a situação e volta a configurá-lo, sem reiniciar a placa.
 
 #### 4.1.5 Leitura do MPU6050
 
@@ -163,11 +163,11 @@ flowchart TB
 *Figura 16 – Máquina de estados do MPU6050 (simplificada).*
 {: .legenda }
 
-Cada leitura válida é somada. No momento do envio, dividimos a soma pelo número real de leituras (cerca de 40). A média reduz o ruído e, por ser feita com inteiros de 32 bits, não perde resolução. São rejeitadas as amostras impossíveis: aceleração exatamente nula nos três eixos ou os últimos bytes todos iguais a 0x00 ou 0xFF, sinais de um sensor reiniciado ou de um fio solto.
+As leituras válidas são acumuladas em inteiros de 32 bits e, no momento do envio, é calculada a média (cerca de 40 leituras), o que reduz o ruído sem perda de resolução. São rejeitadas as amostras fisicamente impossíveis, indicativas de um sensor reiniciado ou de uma ligação interrompida.
 
 #### 4.1.6 ADC: temperatura e bateria
 
-O LM35 e a bateria precisam de referências diferentes. Como o pino AREF tem um condensador, a tensão demora a descer de 5 V para 1,1 V. Resolvemos o problema com três estados:
+O LM35 e a bateria requerem tensões de referência distintas. Uma vez que o condensador do pino AREF retarda a transição de 5 V para 1,1 V, a leitura foi organizada em três estados:
 
 ```mermaid
 flowchart LR
@@ -179,7 +179,7 @@ flowchart LR
 *Figura 17 – Estados do ADC.*
 {: .legenda }
 
-A temperatura final é a média entre o LM35 e o sensor interno do MPU6050, suavizada por um filtro exponencial: em cada envio, o valor aproxima-se 1/16 do novo.
+A temperatura final corresponde à média entre o LM35 e o sensor interno do MPU6050, suavizada por um filtro exponencial com fator 1/16.
 
 #### 4.1.7 Botão e ventoinha
 
@@ -227,7 +227,7 @@ flowchart TB
 *Figura 19 – Preparação e envio de cada linha.*
 {: .legenda }
 
-A linha sai quando chega uma posição nova do GPS. Sem GPS, sai a cada 200 ms. O aspeto é o seguinte (valores de exemplo):
+A mensagem é enviada à chegada de uma nova posição do GPS ou, na sua ausência, a cada 200 ms. O formato é o seguinte (valores de exemplo):
 
 ```json
 {"counter":1200, "timestamp":"2026-12-28 14:00:00.200", "status":"A",
@@ -238,7 +238,7 @@ A linha sai quando chega uma posição nova do GPS. Sem GPS, sai a cada 200 ms. 
  "gyroX":0.12, "gyroY":-0.31, "gyroZ":1.45,"lux":1306}
 ```
 
-As acelerações vão em mg e as rotações em °/s. Sem GPS, `status` é `V` e `speed` fica **vazio**, porque velocidade desconhecida não é o mesmo que velocidade zero. Da mesma forma, `lux` só aparece se o sensor responder.
+As acelerações são expressas em mg e as velocidades angulares em °/s. Na ausência de sinal GPS, o campo `status` assume o valor `V` e o campo `speed` é enviado vazio, de modo a distinguir uma velocidade desconhecida de uma velocidade nula.
 
 #### 4.1.9 Funções desenvolvidas
 
@@ -357,7 +357,7 @@ As acelerações vão em mg e as rotações em °/s. Sem GPS, `status` é `V` e 
 
 ### 4.2 Programa do ESP8266
 
-O ESP8266 é uma ponte entre a UART e o MQTT. Usa as bibliotecas PubSubClient [[18]](#ref-18), para o MQTT, e WiFiManager [[19]](#ref-19), para escolher a rede a partir do telemóvel.
+O ESP8266 estabelece a ligação entre a UART e o MQTT. Recorre às bibliotecas PubSubClient [[18]](#ref-18), para o protocolo MQTT, e WiFiManager [[19]](#ref-19), para a seleção da rede a partir de um telemóvel.
 
 ```mermaid
 flowchart TB
@@ -380,24 +380,7 @@ flowchart TB
 *Figura 20 – Programa do ESP8266.*
 {: .legenda }
 
-```mermaid
-flowchart TB
-    I(["handleMqttConnection()"]):::ini --> A{"Há Wi-Fi?"}:::dec
-    A -->|Não| B[["startWiFiManagerPortal()"]]:::sub --> Z(["Fim"]):::fim
-    A -->|Sim| C{"MQTT<br/>ligado?"}:::dec
-    C -->|Sim| Z
-    C -->|Não| D{"Passaram 2 s desde<br/>a última tentativa?"}:::dec
-    D -->|Não| Z
-    D -->|Sim| E["Tentar ligar"]:::proc
-    E --> F{"Ligou?"}:::dec
-    F -->|Sim| G["Publicar ONLINE e<br/>subscrever rec_status"]:::proc --> Z
-    F -->|Não| H{"30 falhas<br/>seguidas?"}:::dec
-    H -->|Não| Z
-    H -->|Sim| K[["Abrir o portal de<br/>configuração"]]:::sub --> Z
-```
-
-*Figura 21 – Gestão da ligação MQTT.*
-{: .legenda }
+Na função `handleMqttConnection`, é efetuada uma tentativa de ligação ao *broker* a cada 2 s, sem interromper as restantes tarefas. Após 30 falhas consecutivas, é aberto o portal de configuração.
 
 <div class="tres" markdown="1">
 
@@ -409,18 +392,16 @@ flowchart TB
 
 </div>
 
-*Figura 22 – Ecrãs do OLED: a ligar à rede, portal de configuração e funcionamento normal (Wi-Fi, estado do MQTT, bateria, GPS, temperatura e velocidade).*
+*Figura 21 – Ecrãs do OLED: a ligar à rede, portal de configuração e funcionamento normal (Wi-Fi, estado do MQTT, bateria, GPS, temperatura e velocidade).*
 {: .legenda }
 
-Se não encontrar a rede em 20 s, o ESP8266 cria a sua própria rede Wi-Fi. Basta ligar um telemóvel a essa rede para escolher outra e indicar o endereço do servidor.
+Se a rede configurada não for encontrada em 20 s, o ESP8266 cria uma rede própria, através da qual é possível selecionar outra rede e indicar o endereço do servidor.
 
 Configurações principais:
 
-- **UART:** 115 200 bps, com `Serial.swap()` para receber em GPIO13, separado do conversor USB. O *buffer* de receção tem 1024 bytes, porque atualizar o ecrã demora cerca de 25 ms.
-- **MQTT:** *buffer* de 512 bytes, em vez dos 256 de origem [[18]](#ref-18). A linha mais longa possível tem 368 caracteres.
-- **Mensagem de despedida (*Last Will*):** se a ligação cair, é o próprio *broker* que publica `OFFLINE`.
-- **EEPROM:** guarda o endereço e a porta do *broker*.
-- **OTA:** o programa pode ser atualizado por Wi-Fi, sem abrir a caixa, com palavra-passe.
+- **UART:** 115 200 bps, com `Serial.swap()` para receção em GPIO13 e *buffer* de 1024 bytes.
+- **MQTT:** *buffer* de 512 bytes, uma vez que a mensagem mais longa possível tem 368 caracteres e o valor de origem é 256 [[18]](#ref-18). Se a ligação for interrompida, o *broker* publica automaticamente o estado `OFFLINE` (*Last Will*).
+- **EEPROM e OTA:** o endereço do *broker* é guardado em EEPROM e o programa pode ser atualizado por Wi-Fi, mediante palavra-passe, sem abrir a caixa.
 
 <details markdown="1">
 <summary>Funções do ESP8266</summary>
@@ -443,7 +424,7 @@ Configurações principais:
 
 ### 4.3 Servidor: Node-RED
 
-O fluxo do Node-RED está organizado em oito grupos: base de dados, tema do painel, telemetria ao vivo, segurança, mapa, perfis de condutor e veículo, gravação e relatório.
+O fluxo do Node-RED está organizado em oito grupos funcionais: base de dados, tema do painel, telemetria em tempo real, segurança, mapa, perfis de condutor e veículo, gravação e relatório.
 
 ```mermaid
 flowchart TB
@@ -462,7 +443,7 @@ flowchart TB
     L -->|Não| X
 ```
 
-*Figura 23 – Tratamento de cada mensagem no Node-RED (no Node-RED, o painel, a segurança e a gravação correm em paralelo).*
+*Figura 22 – Tratamento de cada mensagem no Node-RED (o painel, a segurança e a gravação são executados em paralelo).*
 {: .legenda }
 
 <details markdown="1">
@@ -487,12 +468,7 @@ flowchart TB
 
 </details>
 
-![Escolha do veículo no catálogo](assets/imagens/catalogo.png)
-
-*Figura 24 – Escolha do veículo no catálogo. A massa, a potência e a tração são usadas para calcular os limites do automóvel.*
-{: .legenda }
-
-**Base de dados.** Tem cinco tabelas:
+**Base de dados.** A informação é armazenada em cinco tabelas:
 
 ```mermaid
 erDiagram
@@ -529,12 +505,12 @@ erDiagram
     }
 ```
 
-*Figura 25 – Base de dados (principais colunas).*
+*Figura 23 – Base de dados (principais colunas).*
 {: .legenda }
 
 ### 4.4 Relatório de viagem e pontuação
 
-No fim de cada viagem, o programa `generate_trip_debrief.js` produz o PDF e o CSV.
+No final de cada viagem, o programa `generate_trip_debrief.js` gera os ficheiros PDF e CSV.
 
 ```mermaid
 flowchart TB
@@ -548,34 +524,34 @@ flowchart TB
     H["Desenhar o mapa e<br/>gerar o PDF"]:::proc --> J["Enviar por email"]:::proc --> K(["Fim"]):::fim
 ```
 
-*Figura 26 – Geração do relatório de viagem.*
+*Figura 24 – Geração do relatório de viagem.*
 {: .legenda }
 
-**1. Limites do automóvel.** Cada veículo tem limites próprios de aceleração, travagem e curva, calculados a partir da potência, da massa com ocupantes, da tração e dos pneus. Para o Audi A3 usado, com 150 kg de ocupantes: 0,47 g em curva, 0,48 g a acelerar e 0,52 g a travar.
+**1. Limites do automóvel.** Para cada veículo são calculados limites de aceleração, travagem e curva, em função da potência, da massa, da tração e dos pneus. Para o Audi A3 utilizado, com 150 kg de ocupantes, obtêm-se 0,47 g em curva, 0,48 g em aceleração e 0,52 g em travagem.
 
-**2. Utilização da aderência.** Em cada amostra calculamos
+**2. Utilização da aderência.** Em cada amostra é calculado o índice
 
 <div class="formula"><math display="block"><mi>k</mi><mo>=</mo><msqrt><msup><mrow><mo>(</mo><mfrac><msub><mi>a</mi><mi>x</mi></msub><msub><mi>a</mi><mrow><mi>x</mi><mo>,</mo><mi>lim</mi></mrow></msub></mfrac><mo>)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo>(</mo><mfrac><msub><mi>a</mi><mi>y</mi></msub><msub><mi>a</mi><mrow><mi>y</mi><mo>,</mo><mi>lim</mi></mrow></msub></mfrac><mo>)</mo></mrow><mn>2</mn></msup></msqrt></math></div>
 
-em que a<sub>x</sub> é a aceleração longitudinal e a<sub>y</sub> a lateral. Quando k > 1, o ponto sai da elipse do diagrama G-G e é registado um **incidente**.
+em que a<sub>x</sub> é a aceleração longitudinal e a<sub>y</sub> a lateral. Quando k > 1, o ponto situa-se fora da elipse do diagrama G-G e é registado um **incidente**.
 
-**3. Incidentes.** Há sete tipos: travagem, aceleração, curva, travagem em curva, aceleração em curva, lomba e derrapagem. Cada um desconta 2 a 7 pontos, conforme a gravidade.
+**3. Incidentes.** São considerados sete tipos: travagem, aceleração, curva, travagem em curva, aceleração em curva, lomba e derrapagem. Cada incidente implica uma penalização de 2 a 7 pontos, consoante a gravidade.
 
-**4. Cinco áreas.** Os descontos são distribuídos por cinco áreas (curva, travagem, tração, suspensão e motor), que começam em 100, e são ajustados à distância percorrida. A pontuação final é a média das cinco.
+**4. Pontuação.** As penalizações são distribuídas por cinco áreas (curva, travagem, tração, suspensão e motor), com valor inicial de 100, e ajustadas à distância percorrida. A pontuação final é a média das cinco áreas.
 
 !!! example "Exemplo: viagem de ida de 28 de dezembro"
-    A viagem teve um incidente em curva, com 0,48 g para um limite de 0,47 g, o que vale 2 pontos.
+    Foi registado um incidente em curva, com 0,48 g para um limite de 0,47 g, a que corresponde uma penalização de 2 pontos.
 
     - Distância equivalente: 0,7 × 36,1 km + 0,3 × (31,7 min em andamento / 2,5) = 29,1 km
     - Fator de distância: (10 / 29,1)<sup>0,42</sup> = 0,64
     - Desconto na área "curva": 2 × 2,5 × 0,64 = 3,2, logo 97 pontos
     - Pontuação: (97 + 100 + 100 + 100 + 100) / 5 = 99,4, ou seja, **99**
 
-**5. Margem de erro.** O cálculo é repetido 400 vezes com pequenos erros simulados nos sensores. O resultado é um intervalo, por exemplo "99, entre 95 e 100". A margem cobre os erros de medição, mas não prova que a fórmula avalia bem a condução: por isso, a pontuação é apresentada como **provisória**.
+**5. Margem de erro.** O cálculo é repetido 400 vezes com erros de medição simulados, do que resulta um intervalo de confiança (por exemplo, 99 pontos, entre 95 e 100).
 
 ### 4.5 Código fonte
 
-Todo o código pode ser aberto a partir desta página. As credenciais e os contactos foram substituídos por marcadores.
+O código encontra-se acessível a partir desta página. As credenciais e os contactos foram substituídos por marcadores.
 
 | Parte | Ficheiros |
 | :--- | :--- |
@@ -585,5 +561,5 @@ Todo o código pode ser aberto a partir desta página. As credenciais e os conta
 | Relatório de viagem | [generate_trip_debrief.js](codigo/node-red/telemetry/generate_trip_debrief.js) e [telemetry-core.cjs](codigo/node-red/telemetry/telemetry-core.cjs) |
 | Simulador (extra) | [Repositório telemetry-sim no GitHub](https://github.com/daniel-af25/telemetry-sim) e [página do simulador](https://daniel-af25.github.io/telemetry-sim/) |
 
-*Tabela 11 – Ficheiros do projeto.*
+*Tabela 10 – Ficheiros do projeto.*
 {: .legenda }
