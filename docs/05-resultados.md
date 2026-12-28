@@ -77,12 +77,12 @@ Nas viagens de 28 de dezembro (Figura 28), apenas uma amostra se situa fora do l
 
 ### 5.4 Correção dos dados de 28 de dezembro {: #correcao-dados }
 
-Nos ensaios de 28 de dezembro, a placa foi instalada num suporte provisório com folga, rodada 180° em torno do eixo vertical. Os dados foram, por isso, corrigidos posteriormente por software:
+Nos ensaios de 28 de dezembro, a placa foi instalada num suporte provisório com folga, rodada cerca de 180° em torno do eixo vertical. Os dados foram, por isso, corrigidos posteriormente por software, com dois procedimentos distintos, uma vez que a placa mudou de posição durante a primeira parte da volta:
 
-1. **Orientação:** inversão do sinal dos eixos X e Y.
-2. **Inclinação:** remoção da inclinação do suporte, variável ao longo da viagem, e do desvio vertical do sensor.
-3. **Interrupções do GPS:** estimativa da posição e da velocidade durante 31 s na ida e 24 s na volta. Estes valores estão identificados nos dados.
-4. **Ocupantes:** a massa registada na ida e na segunda parte da volta (75 kg) foi corrigida para 150 kg.
+- **Ida e segunda parte da volta:** inversão dos eixos X e Y do acelerómetro e do giroscópio e remoção do desvio de cada eixo. No acelerómetro, este desvio varia lentamente com a inclinação do suporte (entre 0,03 g e 0,31 g no eixo X, na ida).
+- **Primeira parte da volta:** correção por troços, delimitados pelos instantes em que a placa se moveu. Em cada troço, a direção vertical foi obtida pela média do acelerómetro (filtro gaussiano, σ = 30 s) e o ângulo horizontal pelo método dos mínimos quadrados, por comparação com as acelerações calculadas a partir do GPS e do giroscópio. Obtiveram-se cerca de 175° com a placa no suporte e entre 75° e 117° enquanto foi segurada à mão. O desvio restante foi removido com um filtro semelhante (σ = 15 s).
+
+Foram também estimadas a posição e a velocidade durante duas interrupções do GPS (31 s na ida e 24 s na volta), assinaladas nos dados, e corrigida de 75 kg para 150 kg a massa dos ocupantes na ida e na segunda parte da volta.
 
 A orientação foi verificada com a relação a = v × ω, que permite calcular a aceleração lateral esperada a partir da velocidade (GPS) e da velocidade angular (giroscópio).
 
@@ -91,11 +91,13 @@ A orientação foi verificada com a relação a = v × ω, que permite calcular 
 *Figura 29 – Aceleração lateral medida e esperada na ida, antes e depois da correção.*
 {: .legenda }
 
-Nos dados originais, os dois valores variavam em sentidos opostos (r = −0,72, Figura 29), o que confirma a rotação da placa. A inversão dos eixos altera a correlação para +0,72 e a remoção da inclinação eleva-a para 0,89. No eixo longitudinal, a comparação com a variação da velocidade do GPS conduz ao mesmo resultado (de −0,74 para +0,74 com a inversão e 0,85 após a correção).
+Nos dados originais, os dois valores variavam em sentidos opostos (r = −0,72, Figura 29), o que confirma a rotação da placa. A inversão dos eixos altera a correlação para +0,72 e a remoção da inclinação eleva-a para 0,89. No eixo longitudinal, a comparação com a variação da velocidade do GPS conduz ao mesmo resultado (de −0,74 para +0,74 com a inversão e 0,85 após a correção). Na volta, com a placa no suporte, a correlação lateral passa de −0,71 para 0,94 na primeira parte e de −0,90 para 0,91 na segunda.
+
+Na primeira parte da volta, o desvio foi calculado com as mesmas grandezas utilizadas na verificação, pelo que a correlação final não constitui uma validação independente. A prova independente da rotação é o sinal invertido dos dados originais. Aplicado à segunda parte da volta, este procedimento difere do primeiro em apenas 0,024 g (lateral) e 0,019 g (longitudinal), em valor eficaz, excluindo o intervalo em que a placa se moveu.
 
 O efeito na pontuação é significativo: com os dados originais, a viagem de ida obteria 74 pontos (68 a 82), devido a falsas derrapagens resultantes da contradição entre os sinais, e com os dados corrigidos obtém 99. Os registos originais foram preservados (secção 5.8).
 
-A estimativa sem GPS foi avaliada ocultando troços de posição conhecida: para interrupções de 30 s, o erro típico foi de 4 m na posição e de 1,2 km/h na velocidade, com o método aplicado na ida. Na volta, foram utilizadas apenas as posições anterior e posterior à interrupção, pelo que a incerteza é superior.
+A estimativa sem GPS foi avaliada na ida, ocultando 60 troços aleatórios de cerca de 31 s, percorridos acima de 50 km/h. A mediana do erro médio foi de 4 m na posição e de 1,2 km/h na velocidade (percentil 90: 8 m e 2,5 km/h). Na volta, foram utilizadas apenas as posições anterior e posterior à interrupção, com um erro mediano de 8 m em troços equivalentes (percentil 90: 21 m). O primeiro resultado pode ser otimista, por terem sido utilizados dados inerciais já corrigidos.
 
 ### 5.5 Comparação entre a breadboard e a PCB {: #breadboard-pcb }
 
