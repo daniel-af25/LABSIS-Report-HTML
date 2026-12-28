@@ -102,19 +102,36 @@
     </footer>
   </div>
 
-  <!-- Carrega Mermaid apenas se existir algum bloco .mermaid inline no HTML -->
+  <!-- Mermaid: cópia local em theme/js, para o relatório funcionar sem Internet -->
+  <script src="js/mermaid.min.js"></script>
   <script>
     (function () {
-      if (document.querySelector('.mermaid')) {
-        var s = document.createElement('script');
-        s.src = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js';
-        s.onload = function () {
-          if (window.mermaid) {
-            window.mermaid.initialize({ startOnLoad: true, theme: 'default' });
-          }
-        };
-        document.body.appendChild(s);
-      }
+      // Cores comuns aos fluxogramas: início/fim, processo, decisão, subprocesso, entrada/saída
+      var classes = [
+        'classDef ini fill:#d7efc4,stroke:#5b8c32,color:#1a202c',
+        'classDef fim fill:#f9c9bd,stroke:#c2492b,color:#1a202c',
+        'classDef proc fill:#d6e4fb,stroke:#4a74b5,color:#1a202c',
+        'classDef dec fill:#fde3c0,stroke:#c98221,color:#1a202c',
+        'classDef sub fill:#fff0b8,stroke:#b18a00,color:#1a202c',
+        'classDef hw fill:#ffffff,stroke:#475569,color:#1a202c',
+        'classDef mcu fill:#d6e4fb,stroke:#1b64be,stroke-width:2px,color:#1a202c',
+        'classDef srv fill:#e5dcf8,stroke:#6a4ce2,color:#1a202c'
+      ].join('\n');
+      document.querySelectorAll('pre.mermaid').forEach(function (pre) {
+        var code = pre.textContent.trim();
+        if (code.indexOf('flowchart') === 0) code += '\n' + classes;
+        pre.textContent = code;
+      });
+      window.mermaid.initialize({
+        startOnLoad: true,
+        theme: 'base',
+        themeVariables: {
+          fontFamily: '"Segoe UI", system-ui, sans-serif', fontSize: '15px', lineColor: '#475569',
+          primaryColor: '#d6e4fb', primaryBorderColor: '#4a74b5', primaryTextColor: '#1a202c',
+          clusterBkg: '#f8fafc', clusterBorder: '#94a3b8', edgeLabelBackground: '#ffffff'
+        },
+        flowchart: { curve: 'linear', useMaxWidth: true, nodeSpacing: 34, rankSpacing: 38 }
+      });
     })();
   </script>
 </body>

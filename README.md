@@ -31,6 +31,8 @@ LABSIS-Report-HTML/
 ├── theme/
 │   ├── main.html               # Template HTML5 fiel ao layout oficial (#0099ff / #eeeeee)
 │   └── css/report.css          # Folha de estilos (tabelas, código, imagens, impressão)
+├── dados/                      # Debriefs (PDF), CSV das viagens e esquema, abertos a partir do relatório
+├── codigo/                     # Código fonte sem credenciais (ATmega328P, ESP8266 e Node-RED)
 ├── mkdocs.yml                  # Configuração do título, autores, vídeo e secções
 ├── requirements.txt            # Dependências Python (mkdocs, pymdown-extensions, Pygments)
 ├── iniciar_servidor_web.bat    # Pré-visualização local em tempo real (http://127.0.0.1:8000)
@@ -93,7 +95,8 @@ extra:
   ![Esquema elétrico do circuito](assets/esquema.png)
   ```
 - **Tabelas e Blocos de Código:** Use Markdown padrão (tabelas GFM e blocos `` ```c `` / `` ```python `` / `` ```json ``).
-- **Fluxograma:** Edite `diagrams/flowchart_a3.mmd` e corra `atualizar_flowchart.bat` (requer Node.js para o `mermaid-cli`).
+- **Diagramas e fluxogramas:** Escreva-os em Mermaid, diretamente no `.md`, num bloco `` ```mermaid ``. Funcionam sem Internet.
+- **Legendas:** Escreva `*Figura foto1 – Legenda.*` seguido de `{: .legenda }` na linha de baixo e corra `python scripts/renumerar.py`, que acerta todos os números.
 
 ---
 

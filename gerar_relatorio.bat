@@ -5,7 +5,9 @@ echo   LABSIS - Gerar Relatorio HTML Offline (site\index.html)
 echo ========================================================
 echo.
 cd /d "%~dp0"
-python -m mkdocs build --strict
+set "PY=python"
+if exist "%~dp0.venv\Scripts\python.exe" set "PY=%~dp0.venv\Scripts\python.exe"
+"%PY%" -m mkdocs build --strict
 if errorlevel 1 (
     echo.
     echo [ERRO] Falha ao compilar o relatorio. Verifique os ficheiros .md e mkdocs.yml.

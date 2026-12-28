@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import shutil
+
 import markdown
 from mkdocs.structure.files import File, Files
 
@@ -64,3 +66,11 @@ def on_page_context(context, page, config, nav):
 
     context["report_sections"] = rendered_sections
     return context
+
+
+def on_post_build(config):
+    """Copia para o site as pastas da raiz do projeto que o relatório abre diretamente."""
+    root = os.path.dirname(config["config_file_path"])
+    for folder in ("dados", "codigo"):
+        if os.path.isdir(os.path.join(root, folder)):
+            shutil.copytree(os.path.join(root, folder), os.path.join(config["site_dir"], folder), dirs_exist_ok=True)
