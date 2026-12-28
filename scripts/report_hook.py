@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 
 import markdown
@@ -13,6 +14,18 @@ def _get_sections_cfg(config) -> list[dict]:
     extra = config.get("extra") or {}
     report = extra.get("report") or {}
     return report.get("sections") or []
+
+
+UNIT = re.compile(
+    r"(?<=\d) (?=(?:km/h|km|mm|ms|min|mV|mW|MHz|kHz|Hz|bps|kΩ|mΩ|Ω|µF|nF|°C|°/s|LSB|cm|mg|kg|lux|m|s|g|h|V|A|%)(?![\w/]))"
+    r"|(?<=\d) (?=\d{3}(?!\d))"
+)
+
+
+def keep_units_together(html: str) -> str:
+    """Põe um espaço inseparável entre um número e a sua unidade, exceto dentro de código e diagramas."""
+    parts = re.split(r"(<pre.*?</pre>|<code.*?</code>|<[^>]+>)", html, flags=re.S)
+    return "".join(p if i % 2 else UNIT.sub("\u00a0", p) for i, p in enumerate(parts))
 
 
 def on_files(files: Files, config) -> Files:
@@ -53,7 +66,7 @@ def on_page_context(context, page, config, nav):
             extensions=extensions,
             extension_configs=mdx_configs,
         )
-        html_body = md.convert(md_source)
+        html_body = keep_units_together(md.convert(md_source))
 
         rendered_sections.append(
             {

@@ -1,6 +1,6 @@
 ### 2.1 Visão geral
 
-O funcionamento do sistema está dividido em quatro blocos funcionais interligados, que asseguram o fluxo contínuo da informação desde a medição física até à visualização no computador. A figura seguinte reproduz o diagrama de blocos entregue na especificação do projeto.
+O funcionamento do sistema está dividido em quatro blocos funcionais interligados, que asseguram o fluxo contínuo da informação desde a medição física até à visualização no computador. A Figura 1 reproduz o diagrama de blocos entregue na especificação do projeto.
 
 ![Diagrama de blocos do projeto](assets/imagens/arquitetura_geral.png)
 
@@ -38,7 +38,9 @@ A utilização de dois microcontroladores justifica-se pelo facto de a gestão d
 *Tabela 2 – Interfaces, pinos e velocidades.*
 {: .legenda }
 
-O ATmega328P dispõe de **uma única UART**. A linha de receção (RX) foi atribuída ao GPS e a linha de transmissão (TX) é partilhada por dois destinos: as mensagens JSON, destinadas ao ESP8266, e os comandos de configuração, destinados ao GPS. A partilha é possível porque cada dispositivo ignora as mensagens que não lhe são dirigidas: o ESP8266 aceita apenas linhas delimitadas por `{` e `}`, e o GPS aceita apenas os respetivos comandos.
+A Tabela 2 resume todas as ligações. O ATmega328P dispõe de **uma única UART**. A linha de receção (RX) foi atribuída ao GPS e a linha de transmissão (TX) é partilhada por dois destinos: as mensagens JSON, destinadas ao ESP8266, e os comandos de configuração, destinados ao GPS. A partilha é possível porque cada dispositivo ignora as mensagens que não lhe são dirigidas: o ESP8266 aceita apenas linhas delimitadas por `{` e `}`, e o GPS aceita apenas os respetivos comandos.
+
+No sentido inverso, os sinais de 3,3 V são aplicados diretamente ao ATmega328P, com margem reduzida face ao nível mínimo de entrada da UART (3,0 V) [[9]](#ref-9). As resistências de *pull-up* do barramento I²C são as existentes nos módulos.
 
 ### 2.3 Blocos 1 e 2: aquisição de dados e processamento central
 
@@ -72,9 +74,11 @@ flowchart LR
 *Figura 2 – Blocos de aquisição de dados e de processamento central.*
 {: .legenda }
 
+A Figura 2 apresenta os periféricos utilizados.
+
 - **Sensores.** O GPS fornece a posição, a velocidade, o rumo e a hora, a 5 Hz. O MPU6050 mede a aceleração e a velocidade angular em três eixos, 200 vezes por segundo. O BH1750 mede a luminosidade e o LM35 a temperatura.
 - **Bateria e botão.** A tensão da bateria é convertida em quatro níveis. Um toque breve no botão inicia a gravação e uma pressão de 2 s termina-a.
-- **ATmega328P.** Executa a aquisição de forma não bloqueante, converte as unidades e constrói a mensagem a transmitir.
+- **ATmega328P.** Executa a aquisição sem atrasos fixos, converte as unidades e constrói a mensagem a transmitir.
 
 ### 2.4 Bloco 3A: etapa de potência e atuação
 
@@ -89,7 +93,7 @@ flowchart LR
 *Figura 3 – Etapa de potência e atuação.*
 {: .legenda }
 
-Os pinos do microcontrolador não possuem capacidade de corrente para alimentar diretamente um motor. O sinal PWM é, por isso, aplicado à porta de um MOSFET, que atua como interruptor eletrónico e modula a alimentação da ventoinha. O díodo de roda livre, colocado em antiparalelo, conduz a corrente da bobina no instante do corte e protege o circuito contra picos de tensão. O controlo térmico é executado integralmente no ATmega328P, pelo que não depende do Wi-Fi nem do servidor.
+Os pinos do microcontrolador não possuem capacidade de corrente para alimentar diretamente um motor (Figura 3). O sinal PWM é, por isso, aplicado à porta de um MOSFET, que atua como interruptor eletrónico e modula a alimentação da ventoinha. O díodo de roda livre, colocado em antiparalelo, conduz a corrente da bobina no instante do corte e protege o circuito contra picos de tensão. O controlo térmico é executado integralmente no ATmega328P, pelo que não depende do Wi-Fi nem do servidor.
 
 ### 2.5 Bloco 3B: interface e transmissão sem fios
 
@@ -105,16 +109,7 @@ flowchart LR
 *Figura 4 – Interface e transmissão sem fios. Os nomes correspondem a tópicos MQTT com o prefixo `isep/labsis/`.*
 {: .legenda }
 
-| Tópico | Sentido | Conteúdo |
-| :--- | :--- | :--- |
-| `isep/labsis/telemetry_01` | ESP8266 → servidor | Mensagem JSON com todas as medições, a 5 Hz |
-| `isep/labsis/debug_01` | ESP8266 → servidor | Estado (*online*/*offline*) e diagnóstico, a cada 10 s |
-| `isep/labsis/rec_status` | servidor → ESP8266 | `1` durante a gravação de uma viagem, `0` nos restantes casos |
-
-*Tabela 3 – Tópicos MQTT.*
-{: .legenda }
-
-A indicação "REC ON" apresentada no ecrã tem origem no servidor, e não no botão. Garante-se, deste modo, que é exibida apenas quando a viagem está efetivamente a ser gravada.
+O ESP8266 publica as medições no tópico `telemetry_01` e o seu estado no tópico `debug_01`, destinado a diagnóstico (Figura 4). O servidor indica em `rec_status` se a viagem está a ser gravada. O ecrã apresenta, assim, o estado comunicado pelo servidor, e não o do botão, e apaga-o se a ligação MQTT for interrompida. O início da gravação exige a seleção prévia do condutor e do veículo no painel.
 
 ### 2.6 Bloco 4: servidor local
 
@@ -132,8 +127,10 @@ flowchart TB
     G -->|email| AL2["Condutor"]:::hw
 ```
 
-*Figura 5 – Servidor local.*
+*Figura 5 – Servidor local: receção, tratamento, armazenamento e alertas.*
 {: .legenda }
+
+O servidor (Figura 5) integra quatro componentes:
 
 - **Mosquitto** [[6]](#ref-6): *broker* MQTT que recebe as mensagens e as distribui pelos clientes subscritos em cada tópico.
 - **Node-RED** [[7]](#ref-7): ferramenta de programação baseada em fluxos, na qual foram implementados o painel, os filtros, os alertas e a gravação.
@@ -149,9 +146,10 @@ flowchart LR
     C --> NANO["Arduino Nano,<br/>sensores e ventoinha"]:::mcu
     C --> WEMOS["Wemos D1 mini"]:::mcu
     WEMOS -->|+3,3 V| OLED["OLED"]:::hw
+    CEL["Célula Li-ion<br/>3,0 a 4,2 V"]:::hw -->|J3, só leitura| NANO
 ```
 
 *Figura 6 – Distribuição da alimentação na PCB V3.*
 {: .legenda }
 
-A totalidade do circuito é alimentada a 5 V por uma *powerbank*, o que confere autonomia energética ao sistema. O Wemos D1 mini integra um regulador próprio, que fornece igualmente os 3,3 V necessários ao ecrã.
+A totalidade do circuito é alimentada a 5 V por uma *powerbank* (Figura 6), o que confere autonomia energética ao sistema. O Wemos D1 mini integra um regulador próprio, que fornece igualmente os 3,3 V necessários ao ecrã.

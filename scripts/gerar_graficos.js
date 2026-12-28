@@ -104,7 +104,7 @@ const yaris = load('20261107_172947_FULL');
 speedChart('velocidade_ida.svg', 'Velocidade na viagem de ida (28/12)', out,
   [{ span: span(out, r => r.est), color: ORANGE, label: 'GPS sem sinal: estimado (31 s)', side: 'right' }]);
 speedChart('velocidade_volta.svg', 'Velocidade na viagem de volta (28/12)', back,
-  [{ span: span(back, r => r.loose), color: AQUA, label: 'Placa segurada à mão: não entra no score' },
+  [{ span: span(back, r => r.loose), color: AQUA, label: 'Placa segurada à mão: excluído da pontuação' },
    { span: span(back, r => r.est), color: ORANGE, label: 'GPS sem sinal: estimado (24 s)', side: 'left' }]);
 
 // ---------------------------------------------------------------- Viagem de 7 de novembro: G-G e áreas da pontuação
@@ -126,7 +126,7 @@ speedChart('velocidade_volta.svg', 'Velocidade na viagem de volta (28/12)', back
   const over = yaris.filter(r => r.v > 5 && Math.hypot(r.latG / limLat, r.lonG / (r.lonG < 0 ? limBrk : limAcc)) > 1);
   console.log('G-G 7/11: amostras acima do limite', over.length);
   for (const r of over) s += `<circle cx="${f1(p.X(r.latG))}" cy="${f1(p.Y(r.lonG))}" r="4" fill="${ORANGE}" stroke="#fff" stroke-width="1"/>`;
-  s += `<circle cx="236" cy="56" r="4" fill="${ORANGE}"/>` + text(246, 60, 'Acima do limite do carro', { size: 12 });
+  s += `<circle cx="236" cy="56" r="4" fill="${ORANGE}"/>` + text(246, 60, 'Acima do limite do automóvel', { size: 12 });
   s += text(500, 60, 'Pontuação por área', { fill: INK, bold: true });
   [['Curva', 89], ['Travagem', 100], ['Tração', 85], ['Suspensão', 100], ['Motor', 89]].forEach(([n, v], i) => {
     const y = 110 + i * 62, w = v * 2.6;
@@ -153,7 +153,7 @@ speedChart('velocidade_volta.svg', 'Velocidade na viagem de volta (28/12)', back
     s += text(x0, 60, label, { fill: INK, bold: true }) + p.s + line(p.X(0), 92, p.X(0), 432, AXIS) + line(x0, p.Y(0), x0 + 340, p.Y(0), AXIS);
     s += `<path d="${d}" stroke="${BLUE}" stroke-width="3" stroke-linecap="round" stroke-opacity="0.45" fill="none"/>`;
     s += `<path d="M${f1(p.X(-limLat))} ${y0}A${f1(rx)} ${f1(up)} 0 0 1 ${f1(p.X(limLat))} ${y0}A${f1(rx)} ${f1(dn)} 0 0 1 ${f1(p.X(-limLat))} ${y0}Z" fill="none" stroke="${INK2}" stroke-width="1.5" stroke-dasharray="6 4"/>`;
-    s += text(p.X(0.3), p.Y(0.5), 'Limite do carro', { size: 12, fill: INK });
+    s += text(p.X(0.22), p.Y(0.5), 'Limite do automóvel', { size: 12, fill: INK });
     const over = rows.filter(r => r.v > 5 && Math.hypot(r.latG / limLat, r.lonG / (r.lonG < 0 ? limBrk : limAcc)) > 1);
     console.log('G-G', label, 'amostras fora do limite', over.length);
     for (const r of over) s += `<circle cx="${f1(p.X(r.latG))}" cy="${f1(p.Y(r.lonG))}" r="5" fill="${ORANGE}" stroke="#fff" stroke-width="2"/>` + text(p.X(r.latG) - 2, p.Y(r.lonG) - 12, 'Incidente', { size: 12, fill: INK, anchor: 'middle' }).replace('<text ', '<text stroke="#fff" stroke-width="4" paint-order="stroke" ');
@@ -165,7 +165,7 @@ speedChart('velocidade_volta.svg', 'Velocidade na viagem de volta (28/12)', back
 {
   let s = '';
   const calc = r => -(r.v / 3.6) * r.gz * Math.PI / 180 / G; // aceleração lateral esperada: v x omega, positiva para a direita
-  [[raw, 'Como foi gravado (placa ao contrário)', 70], [out, 'Depois da correção por software', 510]].forEach(([rows, label, x0]) => {
+  [[raw, 'Dados originais (placa rodada 180°)', 70], [out, 'Dados corrigidos', 510]].forEach(([rows, label, x0]) => {
     const ok = rows.filter(r => r.v > 10 && !r.est);
     const a = ok.map(calc), b = ok.map(r => r.ax), n = ok.length;
     const ma = a.reduce((x, y) => x + y, 0) / n, mb = b.reduce((x, y) => x + y, 0) / n;

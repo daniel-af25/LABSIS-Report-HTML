@@ -14,10 +14,10 @@
 | Interface | Botão e LED | Início e fim da viagem, sinalização de funcionamento | GPIO | 5 V |
 | Energia | *Powerbank* de 5 V | Alimentação autónoma | — | — |
 
-*Tabela 4 – Componentes principais.*
+*Tabela 3 – Componentes principais.*
 {: .legenda }
 
-O Arduino Nano é utilizado exclusivamente como suporte do ATmega328P, uma vez que integra o cristal de 16 MHz, o regulador de tensão e a ligação USB. O programa não recorre a qualquer função da biblioteca Arduino.
+Entre os componentes da Tabela 3, o Arduino Nano é utilizado exclusivamente como suporte do ATmega328P, uma vez que integra o cristal de 16 MHz e a ligação USB, e é alimentado diretamente pelo pino de 5 V. O programa não recorre a qualquer função da biblioteca Arduino.
 
 ### 3.2 Sensores
 
@@ -25,7 +25,7 @@ O Arduino Nano é utilizado exclusivamente como suporte do ATmega328P, uma vez q
 
 O MPU6050 integra um acelerómetro e um giroscópio de três eixos num único encapsulamento. Foram selecionadas as escalas de **±8 g** (4096 LSB/g) e de **±1000 °/s** (32,8 LSB por °/s) [[10]](#ref-10). Em condução normal, as acelerações mantêm-se abaixo de 1 g; contudo, um impacto pode exceder 3 g, valor que se pretende detetar. O filtro passa-baixo interno foi configurado para cerca de 20 Hz, com o objetivo de atenuar as vibrações do motor e do pavimento.
 
-As medições são convertidas para o referencial do automóvel: eixo **X** lateral (positivo para a direita), eixo **Y** longitudinal (positivo no sentido da marcha) e eixo **Z** vertical (positivo no sentido ascendente).
+As medições são convertidas para o referencial do automóvel: eixo **X** lateral (positivo para a direita), eixo **Y** longitudinal (positivo no sentido da marcha) e eixo **Z** vertical (positivo no sentido ascendente). Como o módulo é montado perpendicularmente à placa, estes correspondem, respetivamente, aos eixos +Y, +Z e +X do sensor.
 
 #### NEO-6M: posição e velocidade
 
@@ -37,39 +37,33 @@ O valor em lux obtém-se dividindo por 1,2 a leitura de 16 bits. Cada medição 
 
 #### LM35Z: temperatura
 
-O LM35 apresenta uma sensibilidade de 10 mV/°C [[13]](#ref-13). A 25 °C, a tensão de saída é de apenas 250 mV, razão pela qual se optou pela **referência interna de 1,1 V** do ADC, em detrimento dos 5 V:
-
-| Referência | Tensão por passo do ADC | Resolução em temperatura | Máximo |
-| :--- | :---: | :---: | :---: |
-| 5 V | 4,88 mV | 0,49 °C | — |
-| **1,1 V (adotada)** | **1,07 mV** | **0,11 °C** | 110 °C |
-
-*Tabela 5 – Efeito da tensão de referência do ADC na leitura do LM35.*
-{: .legenda }
+O LM35 apresenta uma sensibilidade de 10 mV/°C [[13]](#ref-13), ou seja, apenas 250 mV a 25 °C. Optou-se, por isso, pela **referência interna de 1,1 V** do ADC, que melhora a resolução de 0,49 °C (com 5 V) para 0,11 °C e permite medir até 110 °C. A exatidão é limitada pela tolerância dessa referência (1,0 a 1,2 V) [[9]](#ref-9), que não foi calibrada.
 
 #### Bateria
 
-A tensão da célula de iões de lítio (3,0 a 4,2 V) é inferior à referência de 5 V, o que permite a ligação direta ao canal ADC1, através de um filtro RC de 4,7 kΩ e 100 nF. O programa adiciona 190 mV ao valor lido, para compensar a queda de tensão em carga, e converte o resultado em quatro níveis:
+A tensão da célula de iões de lítio (3,0 a 4,2 V) é inferior à referência de 5 V, o que permite a ligação direta ao canal ADC1, através de um filtro RC de 4,7 kΩ e 100 nF. O programa adiciona uma constante de 190 mV, para compensar a queda de tensão em carga, e converte o resultado em quatro níveis (Tabela 4). Trata-se, portanto, de uma indicação aproximada.
 
 | Tensão corrigida | < 3,3 V | 3,3 a 3,6 V | 3,6 a 3,9 V | ≥ 3,9 V |
 | :--- | :---: | :---: | :---: | :---: |
 | **Nível** | 25 % | 50 % | 75 % | 100 % |
 
-*Tabela 6 – Níveis da bateria.*
+*Tabela 4 – Níveis da bateria.*
 {: .legenda }
 
 ### 3.3 Atuador
 
-A ventoinha é comandada pelo MOSFET IRLZ44N, do tipo *logic-level*. Com 5 V aplicados à porta, a sua resistência em condução é, no máximo, de 25 mΩ [[14]](#ref-14), o que dispensa a utilização de dissipador. A resistência de 220 Ω limita a corrente de carga da porta e a resistência de 10 kΩ assegura que a ventoinha permanece desligada durante o arranque do microcontrolador.
+A ventoinha é comandada pelo MOSFET IRLZ44N, do tipo *logic-level*. Com 5 V aplicados à porta, a sua resistência em condução é, no máximo, de 25 mΩ [[14]](#ref-14). Para uma corrente de 1 A, a potência dissipada seria de apenas 25 mW, o que dispensa a utilização de dissipador. A resistência de 220 Ω limita a corrente de carga da porta e a resistência de 10 kΩ assegura que a ventoinha permanece desligada durante o arranque do microcontrolador.
 
 ![Fator de ciclo da ventoinha em função da temperatura](assets/graficos/ventoinha_pwm.svg)
 
 *Figura 7 – Fator de ciclo da ventoinha em função da temperatura, definido no programa.*
 {: .legenda }
 
-A ventoinha é ativada aos 20 °C e desativada abaixo de 19 °C. Esta histerese evita comutações sucessivas em torno do limiar. No arranque, é aplicado um fator de ciclo de 100 % durante 200 ms, de modo a vencer a inércia do motor.
+A Figura 7 representa a lei de controlo. A ventoinha é ativada aos 20 °C e desativada abaixo de 19 °C. Esta histerese evita comutações sucessivas em torno do limiar. No arranque, é aplicado um fator de ciclo de 100 % durante 200 ms, de modo a vencer a inércia do motor.
 
 ### 3.4 Esquema elétrico
+
+O esquema da placa encontra-se na Figura 8 e os circuitos auxiliares são descritos na Tabela 5.
 
 [![Esquema elétrico da PCB V3](assets/imagens/esquema_eletrico_v3.png)](assets/imagens/esquema_eletrico_v3.png)
 
@@ -84,53 +78,63 @@ A ventoinha é ativada aos 20 °C e desativada abaixo de 19 °C. Esta histerese 
 | Referência do ADC | C3 = 100 nF | Estabiliza a tensão de referência no pino AREF |
 | Alimentação | C5 = 470 µF, C6 = 100 nF, D3 | Os condensadores absorvem os picos de corrente do Wi-Fi e da ventoinha; o LED sinaliza a presença de tensão |
 | *Jumper* J5 | — | Isola o GPS do pino RX durante a programação do Nano por USB, que utiliza o mesmo pino |
+| Desacoplamento | C7, C8, C9 = 100 nF; R10 = 1 kΩ | Filtram a alimentação dos módulos e protegem a saída do LM35 |
 | Expansão | J7 | Disponibiliza A2, A3, D2, D3 e o barramento I²C para sensores adicionais |
 
-*Tabela 7 – Circuitos auxiliares do esquema.*
+*Tabela 5 – Circuitos auxiliares do esquema.*
 {: .legenda }
 
 O cristal e os dois condensadores assinalados no esquema como "DNP" (*do not populate*) representam o circuito de relógio do ATmega328P. Estes componentes não são montados, uma vez que já se encontram integrados no Arduino Nano.
 
 ### 3.5 Montagem 1: breadboard
 
-A primeira montagem, em breadboard, permitiu validar individualmente cada sensor, o controlo da ventoinha e o programa. As ligações ao microcontrolador são as indicadas na Tabela 2. Com esta montagem foram registadas todas as viagens anteriores a 28 de dezembro.
+A primeira montagem (Figura 9) permitiu validar individualmente os sensores, o controlo da ventoinha e o programa, e foi utilizada em todas as viagens anteriores a 28 de dezembro. O circuito corresponde ao da Figura 8, sem o sensor de luminosidade e o botão de viagem, integrados posteriormente.
 
-<!-- FOTOGRAFIA DA BREADBOARD: colocar o ficheiro em docs/assets/imagens/ e acrescentar aqui a imagem e a legenda. -->
+<!-- FOTOGRAFIA DA BREADBOARD: substituir placeholder_breadboard.svg pela fotografia e escrever a legenda definitiva. -->
+
+![Espaço reservado para a fotografia da montagem em breadboard](assets/imagens/placeholder_breadboard.svg)
+
+*Figura 9 – Colocar foto da montagem em breadboard.*
+{: .legenda }
 
 A sua utilização em ambiente automóvel evidenciou a necessidade de uma solução mecanicamente mais robusta, com ligações permanentes e uma orientação fixa do acelerómetro.
 
 ### 3.6 Montagem 2: placa de circuito impresso (V3)
 
-A PCB foi projetada no KiCad, com duas camadas, dimensões de 116 × 82 mm e um plano de massa na face inferior. Os módulos são encaixados em *headers*, o que facilita a sua substituição. A antena do Wemos encontra-se sobre uma zona sem cobre, de modo a preservar a qualidade do sinal.
+A PCB foi projetada no KiCad, com duas camadas, dimensões de 116 × 82 mm e um plano de massa na face inferior (Figura 10). As pistas têm 0,3 mm nos sinais, 0,5 mm nas alimentações e 0,65 mm na entrada de energia e na ventoinha. Os módulos são encaixados em *headers*, o que facilita a sua substituição. A antena do Wemos encontra-se sobre uma zona sem cobre, de modo a preservar a qualidade do sinal. A Figura 11 mostra a placa em utilização.
 
 <div class="lado-a-lado" markdown="1">
 
-![Vista superior da PCB](assets/imagens/pcb_v3_topo.jpg)
+![Pistas da face superior](assets/imagens/pcb_v3_cobre_superior.svg)
 
-![Vista inferior da PCB](assets/imagens/pcb_v3_inferior.jpg)
+![Pistas da face inferior](assets/imagens/pcb_v3_cobre_inferior.svg)
+
+![Vista 3D da face superior](assets/imagens/pcb_v3_topo.jpg)
+
+![Vista 3D da face inferior](assets/imagens/pcb_v3_inferior.jpg)
 
 </div>
 
-*Figura 9 – Layout da PCB V3: face superior e face inferior.*
+*Figura 10 – Layout da PCB V3: pistas e vista 3D da face superior (à esquerda) e da face inferior (à direita).*
 {: .legenda }
 
 ![PCB V3 em funcionamento](assets/imagens/placa_em_uso.jpg)
 
-*Figura 10 – PCB V3 em funcionamento durante os ensaios em estrada de 28 de dezembro, antes da montagem final na caixa. O ecrã indica posição GPS válida, gravação ativa e temperatura.*
+*Figura 11 – PCB V3 em funcionamento durante os ensaios em estrada de 28 de dezembro, com posição GPS válida e gravação ativa. O MOSFET, a ventoinha, o botão e a bateria foram ligados posteriormente (Tabela 9).*
 {: .legenda }
 
 ### 3.7 Caixa e montagem final
 
-A caixa foi projetada para impressão 3D e organiza o sistema em dois pisos: a *powerbank* no piso inferior e a PCB no piso superior, aparafusada a quatro pilares M3. A tampa inclui aberturas para o ecrã, o sensor de luminosidade, a ventoinha e os LEDs.
+A caixa (Figura 12) foi projetada para impressão 3D e organiza o sistema em dois pisos: a *powerbank* no piso inferior e a PCB no piso superior, aparafusada a quatro pilares M3. A tampa inclui aberturas para o ecrã, o sensor de luminosidade, a ventoinha e os LEDs. A montagem completa é apresentada na Figura 13.
 
 ![Modelo 3D da caixa](assets/imagens/caixa_3d.jpg)
 
-*Figura 11 – Modelo 3D da caixa: base, separador da PCB e tampa.*
+*Figura 12 – Modelo 3D da caixa: base, separador da PCB e tampa.*
 {: .legenda }
 
 <!-- FOTOGRAFIA FINAL: substituir placeholder_pcb_caixa.svg pela fotografia e escrever a legenda definitiva. -->
 
 ![Espaço reservado para a fotografia da montagem completa](assets/imagens/placeholder_pcb_caixa.svg)
 
-*Figura 12 – Colocar foto completa PCB + Caixa 3D.*
+*Figura 13 – Colocar foto completa PCB + Caixa 3D.*
 {: .legenda }

@@ -14,8 +14,8 @@ A escolha do tema deveu-se ao facto de reunir, num único protótipo, a maioria 
 
 O sistema foi concebido para recolher, processar e transmitir, em tempo real, parâmetros cinemáticos, geográficos e térmicos de um veículo. Na especificação formal do projeto foram definidos os seguintes requisitos funcionais e estruturais:
 
-- **Aquisição de sensores:** leitura da aceleração e do giroscópio por I²C (MPU6050), das coordenadas GPS por UART (NEO-6M) e da temperatura, em formato analógico, pelo ADC (LM35Z).
-- **Expansibilidade modular:** integração de barramentos e canais analógicos e digitais redundantes para sensores auxiliares (por exemplo, humidade ou percentagem de bateria), com espaço reservado para até dois sensores adicionais.
+- **Aquisição de sensores:** leitura da aceleração e da velocidade angular por I²C (MPU6050), das coordenadas GPS por UART (NEO-6M) e da temperatura, em formato analógico, pelo ADC (LM35Z).
+- **Expansibilidade modular:** integração de barramentos e canais analógicos e digitais livres para sensores auxiliares (por exemplo, humidade ou percentagem de bateria), com espaço reservado para até dois sensores adicionais.
 - **Processamento a baixo nível:** programação em C com configuração direta dos registos, relógio de quartzo externo de 16 MHz e intermitência de um LED a 1 Hz por interrupção de um temporizador.
 - **Controlo térmico ativo:** regulação da velocidade de uma ventoinha de 5 V DC por sinal PWM, em função da temperatura, de forma autónoma e independente da ligação Wi-Fi.
 - **Serialização e telemetria:** agregação das leituras numa cadeia de caracteres em formato JSON, enviada por comunicação série para o módulo Wi-Fi, que transmite os dados ao servidor local através do protocolo MQTT.
@@ -25,7 +25,7 @@ O cumprimento de cada requisito é analisado na [secção 6.1](#avaliacao-objeti
 
 ### 1.3 Estado da arte
 
-Foi realizado um levantamento de trabalhos e produtos semelhantes, com o intuito de identificar as soluções existentes e de enquadrar as opções tomadas neste projeto.
+Foram analisados trabalhos e produtos semelhantes, que se comparam na Tabela 1. As figuras sem indicação de fonte são da autoria do grupo.
 
 - **Avaliação da condução através do diagrama G-G.** Vaiana *et al.* [[1]](#ref-1) recorrem ao acelerómetro e ao GPS de um telemóvel e representam as acelerações lateral e longitudinal num diagrama G-G, no qual uma área delimitada corresponde a uma condução segura. Este princípio constitui a base da pontuação adotada nos relatórios de viagem.
 - **RaceCapture/Pro MK3** [[2]](#ref-2). Sistema comercial destinado à competição, com GPS até 50 Hz, acelerómetro e giroscópio de três eixos e transmissão opcional por rede móvel para uma plataforma na nuvem.

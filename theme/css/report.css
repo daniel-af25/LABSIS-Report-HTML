@@ -533,6 +533,9 @@ body {
 .section-body .tres { align-items: start; }
 .section-body .tres pre.mermaid, .section-body .lado-a-lado pre.mermaid { margin: 0; }
 
+.section-body .lado-a-lado img { width: 100%; }
+.section-body img[src$="placeholder_breadboard.svg"] { max-width: 520px; width: 100%; }
+
 .section-body .lado-a-lado p,
 .section-body .lado-a-lado figure,
 .section-body .lado-a-lado img { margin: 0; }
@@ -647,8 +650,9 @@ body {
   .section-body p.legenda { font-size: 0.72rem; margin-bottom: 1em; }
   .section-body pre.mermaid { padding: 6px; }
   .section-body video { max-height: 330px; }
-  .section-body pre.mermaid svg { max-height: 370px; min-width: 0; }
-  .section-body img { max-height: 400px; width: auto; }
+  .section-body pre.mermaid svg { max-height: 415px; min-width: 0; }
+  .section-body img { max-height: 370px; width: auto !important; }
+  .section-body details[open] { break-inside: avoid; }
   .section-body tr, .section-body pre.mermaid, .section-body figure { break-inside: avoid; }
 
   body {

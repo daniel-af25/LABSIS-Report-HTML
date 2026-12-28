@@ -1,6 +1,6 @@
 <div class="referencias" markdown="1">
 
-<span id="ref-1"></span>[1] R. Vaiana, T. Iuele, V. Astarita, M. V. Caruso, A. Tassitani, C. Zaffino, and V. P. Giofrè, "Driving Behavior and Traffic Safety: An Acceleration-Based Safety Evaluation Procedure for Smartphones," *Modern Applied Science*, vol. 8, no. 1, 2014, doi: [10.5539/mas.v8n1p88](https://doi.org/10.5539/mas.v8n1p88).
+<span id="ref-1"></span>[1] R. Vaiana, T. Iuele, V. Astarita, M. V. Caruso, A. Tassitani, C. Zaffino, and V. P. Giofrè, "Driving Behavior and Traffic Safety: An Acceleration-Based Safety Evaluation Procedure for Smartphones," *Modern Applied Science*, vol. 8, no. 1, p. 88, 2014, doi: [10.5539/mas.v8n1p88](https://doi.org/10.5539/mas.v8n1p88).
 
 <span id="ref-2"></span>[2] Autosport Labs, "RaceCapture/Pro 3," *product brief*, 2016. [Online]. Disponível: [autosportlabs.com](https://www.autosportlabs.com/wp-content/uploads/2018/08/RaceCapture_Pro-MK3-product-brief.pdf). [Acedido: 28-dez-2026].
 
