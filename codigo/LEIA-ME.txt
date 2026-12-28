@@ -1,0 +1,10 @@
+CODIGO FONTE - Telemetria Automovel, LABSI 2026/2027
+
+atmega328p/  Programa do ATmega328P (versao 15), em C. Testes da logica em test/.
+esp8266/     Programa do ESP8266 (ponte UART - MQTT e ecra OLED).
+node-red/    flows.json   fluxo completo, para importar no Node-RED
+             funcoes.js   as funcoes JavaScript do fluxo, para leitura
+             telemetry/   relatorio de viagem (PDF e CSV) e calculo da pontuacao
+
+As credenciais, os enderecos e os contactos foram substituidos por marcadores, por exemplo <SSID>.
+E preciso preenche-los antes de usar. O simulador esta em https://github.com/daniel-af25/telemetry-sim
