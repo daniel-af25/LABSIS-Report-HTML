@@ -2,8 +2,8 @@
 
     .venv/Scripts/python scripts/preparar_dados.py "<pasta trips>"
 
-Por privacidade, retira a posição e o rumo a menos de 1 km de cada partida e chegada e desfoca essas zonas
-nos mapas dos PDF indicados em DEBRIEFS. Todos os outros valores ficam iguais. Precisa de Pillow e do pdftoppm.
+Copia os CSV completos (incluindo partidas e chegadas), exporta os PDF/JPG dos debriefs sem desfoco
+e copia o esquema elétrico. Precisa de Pillow e do pdftoppm.
 """
 
 import csv
@@ -19,14 +19,14 @@ from PIL import Image, ImageFilter
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "dados"
 IMG = ROOT / "docs" / "assets" / "debriefs"
-RAIO_KM = 1.0
+RAIO_KM = 0.0
 FIM_PAGINA2 = {"2026-11-07": 0.91}  # Altura útil da página 2, em fração: esta viagem tem oito incidentes
 
-# nome no relatório: (viagem, zonas a desfocar na página 2, em fração da largura e da altura: x0, y0, x1, y1)
+# nome no relatório: (viagem, zonas a desfocar na página 2 — vazio = sem desfoco)
 DEBRIEFS = {
-    "2026-12-28_ida": ("20261228_134644_C", [(0.49, 0.186, 0.585, 0.214), (0.478, 0.376, 0.575, 0.404), (0.672, 0.552, 0.925, 0.592)]),
-    "2026-12-28_volta": ("20261228_153945_FULL", [(0.49, 0.186, 0.585, 0.214), (0.478, 0.376, 0.575, 0.404)]),
-    "2026-11-07": ("20261107_172947_FULL", [(0.555, 0.160, 0.64, 0.190), (0.40, 0.406, 0.48, 0.434)]),
+    "2026-12-28_ida": ("20261228_134644_C", []),
+    "2026-12-28_volta": ("20261228_153945_FULL", []),
+    "2026-11-07": ("20261107_172947_FULL", []),
     "2026-11-17_17h21": ("20261117_172131", []),
     "2026-11-17_17h52": ("20261117_175207", []),
 }
@@ -69,7 +69,7 @@ def main(trips):
                 n += 1
         with open(OUT / "csv" / f"{nome}.csv", "w", encoding="utf-8", newline="") as fh:
             csv.writer(fh, lineterminator="\n").writerows(t)
-        print(f"{nome}.csv: {len(t) - 1} linhas, {n} sem posição por privacidade")
+        print(f"{nome}.csv: {len(t) - 1} linhas, {n} sem posição")
 
     with tempfile.TemporaryDirectory() as tmp:
         for nome, (viagem, zonas) in DEBRIEFS.items():

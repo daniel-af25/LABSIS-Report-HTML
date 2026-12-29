@@ -542,7 +542,8 @@ body {
 
 .section-body img[src$="dashboard.jpg"] { max-width: 440px; width: 100%; }
 .section-body img[src$="catalogo.png"],
-.section-body img[src$="placa_em_uso.jpg"] { max-width: 760px; width: 100%; }
+.section-body img[src$="placa_em_uso.jpg"],
+.section-body img[src$="breadboard.jpg"] { max-width: 760px; width: 100%; }
 
 .section-body details {
   margin: 0.7em 0;

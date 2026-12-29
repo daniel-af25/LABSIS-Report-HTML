@@ -100,6 +100,7 @@ function speedChart(name, title, rows, bands) {
 // ---------------------------------------------------------------- Viagens
 const out = load('20261228_134644_C'), back = load('20261228_153945_FULL'), raw = load('20261228_134644');
 const yaris = load('20261107_172947_FULL');
+const nov17a = load('20261117_172131'), nov17b = load('20261117_175207');
 
 speedChart('velocidade_ida.svg', 'Velocidade na viagem de ida (28/12)', out,
   [{ span: span(out, r => r.est), color: ORANGE, label: 'GPS sem sinal: estimado (31 s)', side: 'right' }]);
@@ -107,10 +108,49 @@ speedChart('velocidade_volta.svg', 'Velocidade na viagem de volta (28/12)', back
   [{ span: span(back, r => r.loose), color: AQUA, label: 'Placa segurada à mão: excluído da pontuação' },
    { span: span(back, r => r.est), color: ORANGE, label: 'GPS sem sinal: estimado (24 s)', side: 'left' }]);
 
-// ---------------------------------------------------------------- Viagem de 7 de novembro: G-G e áreas da pontuação
+// ---------------------------------------------------------------- Viagens de 17 de novembro: velocidade e G-G
 {
+  const pv = panel({ x: 65, y: 92, w: 380, h: 320 },
+    { min: 0, max: 20, ticks: range(0, 20, 5), fmt: v => pt(v), label: 'Tempo de viagem (min)' },
+    { min: 0, max: 70, ticks: range(0, 70, 10), fmt: v => pt(v), label: 'Velocidade (km/h)' });
+  let s = text(65, 60, 'Perfis de velocidade', { fill: INK, bold: true });
+  s += `<rect x="242" y="49" width="14" height="3" fill="${BLUE}"/>` + text(260, 55, '17h21 (5,5 km)', { size: 11 });
+  s += `<rect x="355" y="49" width="14" height="3" fill="${ORANGE}"/>` + text(373, 55, '17h52 (2,4 km)', { size: 11 });
+  s += pv.s + series(nov17a, pv.X, pv.Y, r => r.v, BLUE) + series(nov17b, pv.X, pv.Y, r => r.v, ORANGE);
+
+  const { limLat, limAcc, limBrk } = nov17a[0];
+  const pg = panel({ x: 515, y: 92, w: 340, h: 340 },
+    { min: -0.6, max: 0.6, ticks: range(-0.6, 0.6, 0.2), fmt: v => pt(v, 1), label: 'Aceleração lateral (g): esquerda − / direita +', grid: true },
+    { min: -0.6, max: 0.6, ticks: range(-0.6, 0.6, 0.2), fmt: v => pt(v, 1), label: 'Aceleração longitudinal (g)' });
+  const plotPts = (rows, color) => {
+    const seen = new Set();
+    let d = '';
+    for (const r of rows) {
+      if (!(r.v > 5)) continue;
+      const k = `${Math.round(pg.X(r.latG))} ${Math.round(pg.Y(r.lonG))}`;
+      if (!seen.has(k)) { seen.add(k); d += `M${k}h0`; }
+    }
+    return `<path d="${d}" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-opacity="0.45" fill="none"/>`;
+  };
+  const rx = f1(pg.X(limLat) - pg.X(0)), up = f1(pg.Y(0) - pg.Y(limAcc)), dn = f1(pg.Y(-limBrk) - pg.Y(0)), y0 = f1(pg.Y(0));
+  s += text(515, 60, 'Diagrama G-G (Audi A3)', { fill: INK, bold: true }) + pg.s + line(pg.X(0), 92, pg.X(0), 432, AXIS) + line(515, pg.Y(0), 855, pg.Y(0), AXIS);
+  s += plotPts(nov17a, BLUE) + plotPts(nov17b, ORANGE);
+  s += `<path d="M${f1(pg.X(-limLat))} ${y0}A${rx} ${up} 0 0 1 ${f1(pg.X(limLat))} ${y0}A${rx} ${dn} 0 0 1 ${f1(pg.X(-limLat))} ${y0}Z" fill="none" stroke="${INK2}" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+  s += text(pg.X(0.0), pg.Y(0.54), 'Limite do automóvel (0 incidentes)', { size: 12, fill: INK, anchor: 'middle' });
+  save('viagens_1711.svg', 900, 490, 'Viagens urbanas de 17 de novembro (Audi A3)', 'Perfis de velocidade e diagrama G-G das viagens de 17 de novembro', s);
+}
+
+// ---------------------------------------------------------------- Viagem de 7 de novembro: velocidade e G-G (Círculo de Kamm)
+{
+  const pv = panel({ x: 65, y: 92, w: 380, h: 320 },
+    { min: 0, max: 45, ticks: range(0, 45, 10), fmt: v => pt(v), label: 'Tempo de viagem (min)' },
+    { min: 0, max: 100, ticks: range(0, 100, 20), fmt: v => pt(v), label: 'Velocidade (km/h)' });
+  let s = text(65, 60, 'Perfil de velocidade (Toyota Yaris)', { fill: INK, bold: true });
+  s += pv.s + series(yaris, pv.X, pv.Y, r => r.v, BLUE);
+
   const { limLat, limAcc, limBrk } = yaris[0];
-  const p = panel({ x: 70, y: 92, w: 340, h: 340 }, { min: -0.6, max: 0.6, ticks: range(-0.6, 0.6, 0.2), fmt: v => pt(v, 1), label: 'Aceleração lateral (g): esquerda − / direita +', grid: true },
+  const p = panel({ x: 515, y: 92, w: 340, h: 340 },
+    { min: -0.6, max: 0.6, ticks: range(-0.6, 0.6, 0.2), fmt: v => pt(v, 1), label: 'Aceleração lateral (g): esquerda − / direita +', grid: true },
     { min: -0.6, max: 0.6, ticks: range(-0.6, 0.6, 0.2), fmt: v => pt(v, 1), label: 'Aceleração longitudinal (g)' });
   const seen = new Set();
   let d = '';
@@ -120,19 +160,14 @@ speedChart('velocidade_volta.svg', 'Velocidade na viagem de volta (28/12)', back
     if (!seen.has(k)) { seen.add(k); d += `M${k}h0`; }
   }
   const rx = f1(p.X(limLat) - p.X(0)), up = f1(p.Y(0) - p.Y(limAcc)), dn = f1(p.Y(-limBrk) - p.Y(0)), y0 = f1(p.Y(0)), xa = f1(p.X(-limLat)), xb = f1(p.X(limLat));
-  let s = text(70, 60, 'Diagrama G-G', { fill: INK, bold: true }) + p.s + line(p.X(0), 92, p.X(0), 432, AXIS) + line(70, p.Y(0), 410, p.Y(0), AXIS);
+  s += text(515, 60, 'Diagrama G-G / Círculo de Kamm', { fill: INK, bold: true }) + p.s + line(p.X(0), 92, p.X(0), 432, AXIS) + line(515, p.Y(0), 855, p.Y(0), AXIS);
   s += `<path d="${d}" stroke="${BLUE}" stroke-width="3" stroke-linecap="round" stroke-opacity="0.45" fill="none"/>`;
   s += `<path d="M${xa} ${y0}A${rx} ${up} 0 0 1 ${xb} ${y0}A${rx} ${dn} 0 0 1 ${xa} ${y0}Z" fill="none" stroke="${INK2}" stroke-width="1.5" stroke-dasharray="6 4"/>`;
   const over = yaris.filter(r => r.v > 5 && Math.hypot(r.latG / limLat, r.lonG / (r.lonG < 0 ? limBrk : limAcc)) > 1);
   console.log('G-G 7/11: amostras acima do limite', over.length);
   for (const r of over) s += `<circle cx="${f1(p.X(r.latG))}" cy="${f1(p.Y(r.lonG))}" r="4" fill="${ORANGE}" stroke="#fff" stroke-width="1"/>`;
-  s += `<circle cx="236" cy="56" r="4" fill="${ORANGE}"/>` + text(246, 60, 'Acima do limite do automóvel', { size: 12 });
-  s += text(500, 60, 'Pontuação por área', { fill: INK, bold: true });
-  [['Curva', 89], ['Travagem', 100], ['Tração', 85], ['Suspensão', 100], ['Motor', 89]].forEach(([n, v], i) => {
-    const y = 110 + i * 62, w = v * 2.6;
-    s += text(590, y + 15, n, { anchor: 'end', fill: INK }) + `<path d="M600 ${y}H${600 + w - 4}q4 0 4 4V${y + 16}q0 4 -4 4H600Z" fill="${BLUE}"/>` + text(600 + w + 8, y + 15, pt(v), { fill: INK });
-  });
-  save('viagem_0711.svg', 900, 490, 'Viagem de 7 de novembro: forças e pontuação', 'Diagrama G-G e pontuação por área da viagem de 7 de novembro', s);
+  s += `<circle cx="523" cy="462" r="4" fill="${ORANGE}"/>` + text(533, 466, 'Acima do limite do automóvel', { size: 12 });
+  save('viagem_0711.svg', 900, 490, 'Viagem de 7 de novembro: velocidade e círculo de Kamm', 'Perfil de velocidade e diagrama G-G da viagem de 7 de novembro', s);
 }
 
 // ---------------------------------------------------------------- Diagrama G-G

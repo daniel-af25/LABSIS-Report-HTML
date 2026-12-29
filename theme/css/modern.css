@@ -627,6 +627,92 @@ body {
   margin: 1.1em 0;
 }
 
+/* Legendas, figuras lado a lado, vídeos e blocos expansíveis */
+.section-body p.legenda,
+.section-body figcaption {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  text-align: center;
+  font-style: normal;
+  margin: -0.4em auto 1.6em auto;
+  max-width: 860px;
+}
+
+.section-body p.legenda em { font-style: normal; }
+.section-body figure figcaption { margin: 6px auto 0 auto; }
+
+.section-body video {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  max-height: 78vh;
+  margin: 0 auto;
+  background: #000000;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.section-body .lado-a-lado {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+  margin: 1.1em 0;
+}
+
+.section-body .tres {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+  margin: 1.1em 0;
+}
+
+.section-body .tres p, .section-body .tres img { margin: 0; }
+.section-body .tres pre.mermaid, .section-body .lado-a-lado pre.mermaid { margin: 0; }
+.section-body .lado-a-lado img { width: 100%; }
+.section-body .lado-a-lado p,
+.section-body .lado-a-lado figure,
+.section-body .lado-a-lado img { margin: 0; }
+
+.section-body details {
+  margin: 0.7em 0;
+  background: var(--tile);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.section-body summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.section-body details > table { margin: 0; border-width: 1px 0 0 0; }
+.section-body details > .lado-a-lado { padding: 0 14px; }
+.section-body p.ficheiros { text-align: center; margin: 0; padding: 0 14px 14px 14px; }
+
+.section-body .formula {
+  margin: 1em 0;
+  padding: 12px;
+  background: var(--tile);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 1.15rem;
+  color: var(--text-main);
+  overflow-x: auto;
+}
+
+.section-body .referencias p {
+  text-align: left;
+  padding-left: 2.4em;
+  text-indent: -2.4em;
+  overflow-wrap: anywhere;
+}
+
+.section-body :target, .section-body span[id^="ref-"] { scroll-margin-top: 84px; }
+
 /* --------------------------------------------------------------------------
    7. Pygments Syntax Highlighting (Dark Cyber Mode, 100% Offline)
    -------------------------------------------------------------------------- */
@@ -670,6 +756,11 @@ body {
 
   .section-body {
     padding: 18px;
+  }
+
+  .section-body .lado-a-lado,
+  .section-body .tres {
+    grid-template-columns: 1fr;
   }
 
   .section-body table {

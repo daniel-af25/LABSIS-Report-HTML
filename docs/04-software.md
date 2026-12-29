@@ -1,4 +1,4 @@
-O software é composto por três partes: o programa do ATmega328P (versão 15), o programa do ESP8266 e o servidor. Os fluxogramas seguem a simbologia normalizada:
+O software é composto por três partes: o programa do ATmega328P (versão simplificada equivalente à versão 15 utilizada nos ensaios), o programa do ESP8266 e o servidor. Os fluxogramas seguem a simbologia normalizada:
 
 ```mermaid
 flowchart LR
@@ -14,7 +14,7 @@ O programa foi desenvolvido em C, com acesso direto aos registos, e está organi
 - `main.c`: rotinas de interação com o hardware;
 - `telemetry_logic.h`: cálculos e decisões independentes do hardware, o que permite o seu teste num computador.
 
-As interrupções executam as operações breves e prioritárias, e o ciclo principal (Figura 14) repete três tarefas, sem atrasos fixos. As esperas pelo hardware são curtas: cerca de 0,4 ms por leitura do MPU6050 (17 bytes a 400 kHz) e 0,1 ms por conversão do ADC, em cada período de 5 ms.
+As interrupções executam as operações breves e prioritárias, e o ciclo principal (Figura 15) repete três tarefas, sem atrasos fixos. As esperas pelo hardware são curtas: cerca de 0,4 ms por leitura do MPU6050 (17 bytes a 400 kHz) e 0,1 ms por conversão do ADC, em cada período de 5 ms.
 
 ```mermaid
 flowchart TB
@@ -24,13 +24,13 @@ flowchart TB
     B --> K["Reiniciar o watchdog"]:::proc
     K --> G[["gps_service()"]]:::sub
     G --> F{"Passaram<br/>5 ms?"}:::dec
-    F -->|Sim| N[["button_service()<br/>MPU6050_Service()<br/>BH1750_Service()<br/>adc_service()"]]:::sub
+    F -->|Sim| N[["button_service()<br/>MPU6050_Accumulate()<br/>BH1750_Service()<br/>adc_service()"]]:::sub
     N --> R[["report_service()"]]:::sub
     F -->|Não| R
     R --> K
 ```
 
-*Figura 14 – Ciclo principal do ATmega328P.*
+*Figura 15 – Ciclo principal do ATmega328P.*
 {: .legenda }
 
 O ciclo é infinito, pelo que o fluxograma não inclui o símbolo de fim. Caso o programa bloqueie durante 2 s, o *watchdog* reinicia a placa.
@@ -62,7 +62,7 @@ A Tabela 6 reúne as configurações do microcontrolador e a Tabela 7 as dos sen
 *Tabela 6 – Configuração dos registos do ATmega328P [[9]](#ref-9).*
 {: .legenda }
 
-**Erro da UART a 115 200 bps.** Com um cristal de 16 MHz, o valor mais próximo de 115 200 bps é 117 647 bps (+2,1 %). Na receção do GPS, este desvio está dentro do limite do recetor do ATmega328P (4,0 %), embora acima do valor recomendado (1,5 %) [[9]](#ref-9), e o envio para o ESP8266 funcionou em todos os ensaios em estrada. No arranque normal, o GPS é configurado a 9600 bps pela USART (+0,2 %). Quando já se encontra a 115 200 bps, os comandos são gerados por software, com 139 ciclos por bit (115 108 bps, −0,08 %).
+**Erro da UART a 115 200 bps.** Com um cristal de 16 MHz, o valor mais próximo de 115 200 bps é 117 647 bps (+2,1 %). Na receção do GPS, este desvio está dentro do limite do recetor do ATmega328P (4,0 %), embora acima do valor recomendado (1,5 %) [[9]](#ref-9), e o envio para o ESP8266 funcionou em todos os ensaios em estrada. No arranque, o GPS é configurado a 9600 bps pela USART (+0,2 % de erro) e apenas no final é comutado para 115 200 bps.
 
 **Configuração dos sensores**
 
@@ -114,62 +114,50 @@ flowchart TB
 
 </div>
 
-*Figura 15 – As três rotinas de interrupção.*
+*Figura 16 – As três rotinas de interrupção.*
 {: .legenda }
 
-A Figura 15 apresenta as três rotinas. A comutação do LED a cada 500 ms, realizada na interrupção, assegura uma frequência de **1 Hz**, independentemente da carga do ciclo principal.
+A Figura 16 apresenta as três rotinas. A comutação do LED a cada 500 ms, realizada na interrupção, assegura uma frequência de **1 Hz**, independentemente da carga do ciclo principal.
 
 #### 4.1.4 Configuração do GPS no arranque
 
-No arranque, o GPS pode encontrar-se a 9600 bps (após ser alimentado) ou a 115 200 bps (se apenas a placa tiver sido reiniciada). O programa identifica a velocidade antes de proceder à configuração (Figura 16).
+No arranque, o GPS inicia a 9600 bps. Após aguardar 1,5 s pela estabilização do módulo, o programa envia os comandos UBX de configuração e, no final, comuta o GPS e a USART para 115 200 bps (Figura 17).
 
 ```mermaid
 flowchart TB
-    I(["gps_setup()"]):::ini --> A["UART a 115 200 bps"]:::proc
-    A --> B{"Chega uma<br/>trama NMEA válida<br/>em 1,3 s?"}:::dec
-    B -->|Sim| C[["gps_back_to_9600()"]]:::sub
-    B -->|Não| D["UART a 9600 bps"]:::proc
-    C --> E["Enviar a configuração:<br/>SBAS, modo contínuo, 5 Hz,<br/>automóvel, só RMC"]:::proc
-    D --> E
-    E --> F{"O GPS está<br/>a 9600 bps?"}:::dec
-    F -->|Sim| G["Mandar o GPS passar para<br/>115 200 bps e mudar a UART"]:::proc
-    F -->|Não| H["Manter 115 200 bps"]:::proc
-    G --> J["Escrever a linha<br/>de diagnóstico"]:::proc
-    H --> J
-    J --> K(["Fim"]):::fim
+    I(["gps_setup()"]):::ini --> A["UART a 9600 bps e espera de 1,5 s"]:::proc
+    A --> B["Enviar comandos UBX:<br/>SBAS off, modo contínuo, 5 Hz,<br/>automóvel e só RMC"]:::proc
+    B --> C["Enviar comando UBX para<br/>passar a 115 200 bps"]:::proc
+    C --> D["Mudar USART do ATmega328P<br/>para 115 200 bps"]:::proc
+    D --> K(["Fim"]):::fim
 ```
 
-*Figura 16 – Configuração do GPS.*
+*Figura 17 – Configuração do GPS no arranque.*
 {: .legenda }
 
-Em funcionamento, a função `gps_service()` reúne os bytes recebidos em tramas, valida a soma de controlo e extrai da trama RMC a posição, a velocidade, o rumo e a hora; as tramas com erro são rejeitadas. Se o GPS perder a alimentação, o programa volta a configurá-lo sem reiniciar a placa, com uma única pausa de cerca de 1,1 s no envio, comportamento verificado por simulação em computador.
+Em funcionamento, a função `gps_service()` reúne os bytes recebidos em tramas, valida a soma de controlo e extrai da trama RMC a posição, a velocidade, o rumo e a hora; as tramas com erro são rejeitadas.
 
 #### 4.1.5 Leitura do MPU6050
 
 ```mermaid
 flowchart TB
-    I(["MPU6050_Service()<br/>a cada 5 ms"]):::ini --> W{"À espera de<br/>uma pausa?"}:::dec
-    W -->|Sim| X["Descontar 5 ms"]:::proc --> Z(["Fim"]):::fim
-    W -->|Não| C{"Falta<br/>configurar?"}:::dec
-    C -->|Sim| D["Escrever o registo<br/>seguinte da tabela"]:::proc --> Z
-    C -->|Não| V{"Configuração<br/>verificada?"}:::dec
-    V -->|Não| VV[["MPU6050_Check_Config()"]]:::sub --> Z
-    V -->|Sim| R[["MPU6050_Accumulate()"]]:::sub
-    R --> E{"Passou 1 s ou houve<br/>5 falhas seguidas?"}:::dec
+    I(["MPU6050_Accumulate()<br/>a cada 5 ms"]):::ini --> R["Ler 14 bytes por I²C<br/>(MPU6050_Read_Raw)"]:::proc
+    R --> V{"Leitura<br/>válida?"}:::dec
+    V -->|Não| Z(["Fim"]):::fim
+    V -->|Sim| A["Remapear eixos e somar nos<br/>acumuladores de 32 bits"]:::proc
+    A --> E{"Hora de enviar<br/>(5 Hz)?"}:::dec
     E -->|Não| Z
-    E -->|Sim| Q{"Registos<br/>corretos?"}:::dec
-    Q -->|Sim| Z
-    Q -->|Não| RR[["MPU6050_Restart()"]]:::sub --> Z
+    E -->|Sim| M[["MPU6050_Average_SI()"]]:::sub --> Z
 ```
 
-*Figura 17 – Máquina de estados do MPU6050 (simplificada).*
+*Figura 18 – Leitura e acumulação periódica do MPU6050.*
 {: .legenda }
 
-A leitura segue a máquina de estados da Figura 17. As leituras válidas são acumuladas em inteiros de 32 bits e, no momento do envio, é calculada a média (cerca de 40 leituras), o que reduz o ruído, mas também atenua os impactos mais curtos. São rejeitadas as amostras fisicamente impossíveis, indicativas de um sensor reiniciado ou de uma ligação interrompida.
+A cada 5 ms são lidos os 14 bytes de aceleração, temperatura interna e giroscópio (Figura 18). As leituras válidas são acumuladas em inteiros de 32 bits e, no momento do envio, é calculada a média (cerca de 40 leituras), o que reduz o ruído, mas também atenua os impactos mais curtos. São rejeitadas as amostras fisicamente impossíveis, indicativas de um sensor reiniciado ou de uma ligação interrompida.
 
 #### 4.1.6 ADC: temperatura e bateria
 
-O LM35 e a bateria requerem tensões de referência distintas. Uma vez que o condensador do pino AREF retarda a transição de 5 V para 1,1 V, a leitura foi organizada em três estados (Figura 18):
+O LM35 e a bateria requerem tensões de referência distintas. Uma vez que o condensador do pino AREF retarda a transição de 5 V para 1,1 V, a leitura foi organizada em três estados (Figura 19):
 
 ```mermaid
 flowchart LR
@@ -178,14 +166,14 @@ flowchart LR
     S -->|referência estável| T
 ```
 
-*Figura 18 – Estados do ADC na alternância entre o LM35 e a bateria.*
+*Figura 19 – Estados do ADC na alternância entre o LM35 e a bateria.*
 {: .legenda }
 
 A temperatura final corresponde à média entre o LM35 e o sensor interno do MPU6050, suavizada por um filtro exponencial com fator 1/16.
 
 #### 4.1.7 Botão e ventoinha
 
-As duas funções são apresentadas na Figura 19.
+As duas funções são apresentadas na Figura 20.
 
 <div class="lado-a-lado" markdown="1">
 
@@ -213,7 +201,7 @@ flowchart TB
 
 </div>
 
-*Figura 19 – Leitura do botão e controlo da ventoinha.*
+*Figura 20 – Leitura do botão e controlo da ventoinha.*
 {: .legenda }
 
 #### 4.1.8 Envio da mensagem JSON
@@ -221,9 +209,8 @@ flowchart TB
 ```mermaid
 flowchart TB
     I(["report_service()"]):::ini --> A{"GPS em silêncio<br/>há mais de 1 s?"}:::dec
-    A -->|Sim| B[["gps_clear_fix()"]]:::sub --> C
-    A -->|Não| C[["gps_recovery_service()"]]:::sub
-    C --> D{"Linha livre e<br/>hora de enviar?"}:::dec
+    A -->|Sim| B[["gps_clear_fix()"]]:::sub --> D
+    A -->|Não| D{"Linha livre e<br/>hora de enviar?"}:::dec
     D -->|Não| Z(["Fim"]):::fim
     D -->|Sim| E["Calcular as médias<br/>do MPU6050"]:::proc
     E --> F["Atualizar a temperatura<br/>e a ventoinha"]:::proc
@@ -232,10 +219,10 @@ flowchart TB
     G -->|Não| H
 ```
 
-*Figura 20 – Preparação e envio de cada linha.*
+*Figura 21 – Preparação e envio de cada linha.*
 {: .legenda }
 
-A mensagem (Figura 20) é enviada à chegada de uma nova posição do GPS, com um intervalo mínimo de 100 ms, aos 250 ms se a posição se atrasar, ou a cada 200 ms na ausência de GPS. O formato é o seguinte (valores de exemplo):
+A mensagem (Figura 21) é enviada à chegada de uma nova posição do GPS, com um intervalo mínimo de 100 ms, aos 250 ms se a posição se atrasar, ou a cada 200 ms na ausência de GPS. O formato é o seguinte (valores de exemplo):
 
 ```json
 {"counter":1200, "timestamp":"2026-12-28 14:00:00.200", "status":"A",
@@ -266,7 +253,6 @@ As funções estão agrupadas por módulo. Cada grupo deve ser selecionado para 
 | `gpio_init` | Configura o LED como saída e o botão como entrada |
 | `timer0_init_1ms` | Configura o Timer0 para 1 ms |
 | `pwm_init` | Configura o Timer1 para o PWM da ventoinha |
-| `wait_start`, `wait_ms_timer` | Contagem e espera em milissegundos, usadas só no arranque |
 | `now_ms` | Devolve o tempo desde o arranque, lido sem interrupções a meio |
 
 </details>
@@ -277,13 +263,12 @@ As funções estão agrupadas por módulo. Cada grupo deve ser selecionado para 
 | Função | Descrição |
 | :--- | :--- |
 | `uart_config` | Escreve a velocidade e o formato nos registos da USART |
-| `uart_init_115200`, `uart_init_9600` | Escolhem uma das duas velocidades usadas |
+| `uart_init_9600`, `uart_init_115200` | Escolhem uma das duas velocidades usadas |
 | `uart_tx_busy` | Indica se ainda há uma linha a ser enviada |
 | `uart_tx_start` | Começa o envio do *buffer* por interrupção |
-| `uart_transmit`, `uart_print_P` | Envio direto de um byte ou de um texto guardado na Flash, só no arranque |
+| `uart_transmit` | Envio direto de um byte pela USART |
 | `uart_rx_flush`, `uart_available`, `uart_receive` | Limpam, consultam e leem o *buffer* de receção |
-| `bb_tx_byte_115200` | Envia um byte por software, com 139 ciclos por bit |
-| `send_ubx_bytes` | Envia um comando ao GPS pela UART ou por software |
+| `send_ubx_packet` | Envia um comando UBX guardado em Flash pela USART |
 
 </details>
 
@@ -293,18 +278,14 @@ As funções estão agrupadas por módulo. Cada grupo deve ser selecionado para 
 | Função | Descrição |
 | :--- | :--- |
 | `TWI_Init` | Configura o I²C a 400 kHz |
-| `TWI_Run` | Executa um passo do I²C, com tempo limite |
+| `TWI_Wait` | Executa um passo do I²C, com tempo limite |
 | `TWI_Start`, `TWI_Stop`, `TWI_Write` | Condições de início e fim, e envio de um byte com verificação do ACK |
 | `TWI_Read_ACK`, `TWI_Read_NACK` | Leem um byte e pedem, ou não, o seguinte |
 | `TWI_Read_Bytes` | Lê vários bytes seguidos de um dispositivo |
-| `TWI_Recover`, `TWI_Abort` | Libertam o barramento quando um sensor o mantém bloqueado |
-| `MPU6050_Write_Reg`, `MPU6050_Read_Regs` | Escrevem e leem registos do sensor |
-| `MPU6050_Init` | Configuração inicial, no arranque |
-| `MPU6050_Check_Config` | Confirma que os registos têm os valores esperados |
-| `MPU6050_Restart` | Recomeça a configuração depois de uma falha |
+| `MPU6050_Write_Reg` | Escreve um registo de configuração do sensor |
+| `MPU6050_Init` | Configuração inicial do sensor, no arranque |
 | `MPU6050_Read_Raw` | Lê os 14 bytes, rejeita leituras impossíveis e converte os eixos |
-| `MPU6050_Accumulate` | Soma uma leitura às anteriores |
-| `MPU6050_Service` | Máquina de estados chamada a cada 5 ms |
+| `MPU6050_Accumulate` | Soma uma leitura de 5 ms nos acumuladores de 32 bits |
 | `MPU6050_Average_SI` | Calcula as médias em mg, °/s e °C |
 | `round_div`, `scale_avg` | Divisão arredondada e mudança de escala, só com inteiros |
 | `BH1750_Start`, `BH1750_Service` | Pedem uma medição e leem-na a cada 200 ms |
@@ -328,24 +309,18 @@ As funções estão agrupadas por módulo. Cada grupo deve ser selecionado para 
 </details>
 
 <details markdown="1">
-<summary>GPS: configuração, leitura e recuperação</summary>
+<summary>GPS: configuração e leitura</summary>
 
 | Função | Descrição |
 | :--- | :--- |
-| `gps_setup` | Determina a velocidade do GPS e envia a configuração |
-| `gps_back_to_9600` | Faz o GPS voltar a 9600 bps |
-| `detect_gps_nmea` | Verifica se são recebidas tramas válidas à velocidade atual |
-| `send_ubx_wait_ack`, `ubx_check_ack` | Enviam um comando e confirmam a resposta |
-| `print_ack` | Escreve o resultado no diagnóstico |
+| `gps_setup` | Envia os comandos UBX a 9600 bps e comuta para 115 200 bps |
 | `nmea_add_char` | Reúne os caracteres até formar uma trama |
 | `gps_service` | Processa os bytes recebidos |
-| `gps_handle_sentence` | Valida a trama e seleciona as RMC |
+| `gps_handle_sentence` | Valida a soma de controlo e seleciona as tramas RMC |
 | `parse_rmc`, `split_fields` | Separam os campos da trama RMC |
 | `copy_field`, `copy_if_present` | Copiam um campo sem ultrapassar o tamanho |
 | `gps_clear_fix` | Apaga a posição e a velocidade quando não há sinal |
-| `gps_probe_start`, `gps_command_send_part`, `gps_recovery_service` | Reconfiguram o GPS em andamento, sem parar o ciclo |
-| `format_nmea_to_pt_iso` | Converte a hora UTC na hora de Portugal |
-| `parse_two_digits`, `days_in_month`, `day_of_week`, `is_portugal_dst_utc` | Cálculos de calendário e da hora de verão |
+| `format_nmea_timestamp` | Formata a data e a hora NMEA em formato ISO (`AAAA-MM-DD HH:MM:SS.mmm`) |
 
 </details>
 
@@ -360,8 +335,6 @@ As funções estão agrupadas por módulo. Cada grupo deve ser selecionado para 
 | `hex_val`, `nmea_checksum_ok` | Verificam a soma de controlo das tramas do GPS |
 | `format_speed_kmh` | Converte nós em km/h com três casas decimais; abaixo de 1,2 km/h devolve zero |
 | `format_lux` | Converte a leitura do BH1750 em lux |
-| `gps_rec_init`, `gps_rec_byte`, `gps_rec_sentence` | Registam o que chega do GPS |
-| `gps_rec_next`, `gps_rec_probe_done`, `gps_rec_command_done` | Decidem o passo seguinte da recuperação |
 
 </details>
 
@@ -387,10 +360,10 @@ flowchart TB
     K --> O
 ```
 
-*Figura 21 – Ciclo principal do ESP8266: ligação, publicação e ecrã.*
+*Figura 22 – Ciclo principal do ESP8266: ligação, publicação e ecrã.*
 {: .legenda }
 
-O funcionamento é apresentado na Figura 21. Na função `handleMqttConnection`, é efetuada uma tentativa de ligação ao *broker* a cada 2 s e, após 30 falhas consecutivas, é aberto o portal de configuração. Cada tentativa pode bloquear o ciclo durante alguns segundos, e o portal até 3 minutos. As mensagens são publicadas com QoS 0 e sem armazenamento local, pelo que as amostras desse período se perdem.
+O funcionamento é apresentado na Figura 22. Na função `handleMqttConnection`, é efetuada uma tentativa de ligação ao *broker* a cada 2 s e, após 30 falhas consecutivas, é aberto o portal de configuração. Cada tentativa pode bloquear o ciclo durante alguns segundos, e o portal até 3 minutos. As mensagens são publicadas com QoS 0 e sem armazenamento local, pelo que as amostras desse período se perdem.
 
 <div class="tres" markdown="1">
 
@@ -402,10 +375,10 @@ O funcionamento é apresentado na Figura 21. Na função `handleMqttConnection`,
 
 </div>
 
-*Figura 22 – Ecrãs do OLED: a ligar à rede, portal de configuração e funcionamento normal (Wi-Fi, estado do MQTT, bateria, GPS, temperatura e velocidade).*
+*Figura 23 – Ecrãs do OLED: a ligar à rede, portal de configuração e funcionamento normal na PCB V3 (Wi-Fi, estado do MQTT, bateria, estado GPS, indicação REC ON/OFF, temperatura e velocidade).*
 {: .legenda }
 
-Se a rede configurada não for encontrada em 20 s, o ESP8266 cria uma rede própria (Figura 22), através da qual é possível selecionar outra rede e indicar o endereço do servidor.
+Se a rede configurada não for encontrada em 20 s, o ESP8266 cria uma rede própria (Figura 23), através da qual é possível selecionar outra rede e indicar o endereço do servidor.
 
 Configurações principais:
 
@@ -434,7 +407,7 @@ Configurações principais:
 
 ### 4.3 Servidor: Node-RED
 
-O fluxo do Node-RED está organizado em oito grupos funcionais: base de dados, tema do painel, telemetria em tempo real, segurança, mapa, perfis de condutor e veículo, gravação e relatório. A Figura 23 resume o tratamento de cada mensagem.
+O fluxo do Node-RED está organizado em oito grupos funcionais: base de dados, tema do painel, telemetria em tempo real, segurança, mapa, perfis de condutor e veículo, gravação e relatório. Os fluxos e funções completos encontram-se atualizados no repositório [LABSIS-node-red-JSON](https://github.com/daniel-af25/LABSIS-node-red-JSON). A Figura 24 resume o tratamento de cada mensagem.
 
 ```mermaid
 flowchart TB
@@ -454,7 +427,7 @@ flowchart TB
     L -->|Não| X
 ```
 
-*Figura 23 – Tratamento de cada mensagem no Node-RED (o painel, a segurança e a gravação são executados em paralelo).*
+*Figura 24 – Tratamento de cada mensagem no Node-RED (o painel, a segurança e a gravação são executados em paralelo).*
 {: .legenda }
 
 <details markdown="1">
@@ -481,7 +454,7 @@ flowchart TB
 
 O limiar de impacto é aplicado à média de 200 ms, o que corresponde a uma variação de velocidade de cerca de 25 km/h nesse intervalo. Choques mais curtos podem não originar alerta, pelo que se propõe o envio dos valores de pico (secção 6.3).
 
-**Base de dados.** A informação é armazenada em cinco tabelas (Figura 24):
+**Base de dados.** A informação é armazenada em cinco tabelas (Figura 25):
 
 ```mermaid
 erDiagram
@@ -518,12 +491,16 @@ erDiagram
     }
 ```
 
-*Figura 24 – Base de dados: principais colunas e relações lógicas entre tabelas.*
+*Figura 25 – Base de dados: principais colunas e relações lógicas entre tabelas.*
 {: .legenda }
+
+**Separação entre catálogo completo e frota ativa.** A tabela `car_catalog` armazena **25 374 automóveis** com as respetivas especificações técnicas completas (marca, série, segmento, carroçaria, potência, binário, tração, aceleração 0–100 km/h, massa em vazio e medida dos pneus), suportada pelo índice `idx_catalog_lookup (make, serie, year_start)` no SQLite. Durante a operação normal a 5 Hz, nem o Node-RED nem o navegador carregam essa tabela: a lista do painel (`Format Vehicles Dropdown`) e a sincronização de parâmetros (`Sync Vehicle Specs & Mass`) consultam exclusivamente a tabela leve `vehicles`, que contém apenas os automóveis efetivamente adicionados à frota local.
+
+A tabela `car_catalog` só é consultada sob pedido quando o utilizador abre o assistente de adição de veículo (*New Car*): o nó `Catalog Dispatcher` executa pesquisas filtradas em cascata diretamente no SQLite (primeiro `SELECT DISTINCT serie` para a marca escolhida e depois apenas as versões dessa série), evitando transferir dezenas de milhares de registos para a memória do Node-RED ou para a interface web. Ao confirmar a escolha, apenas esse automóvel é inserido na tabela `vehicles` (preservando a referência `catalog_id`). A partir desse momento, todas as viagens utilizam apenas `vehicles`, e o recálculo dos limites (`Request Car Limits`, com *debounce* de 0,8 s) decorre em segundo plano sem interferir com o fluxo MQTT a 5 Hz.
 
 ### 4.4 Relatório de viagem e pontuação
 
-No final de cada viagem, o programa `generate_trip_debrief.js` gera os ficheiros PDF e CSV, segundo a Figura 25.
+No final de cada viagem, o programa `generate_trip_debrief.js` gera os ficheiros PDF e CSV, segundo a Figura 26.
 
 ```mermaid
 flowchart TB
@@ -537,10 +514,26 @@ flowchart TB
     H["Desenhar o mapa e<br/>gerar o PDF"]:::proc --> J["Enviar por email"]:::proc --> K(["Fim"]):::fim
 ```
 
-*Figura 25 – Geração do relatório de viagem.*
+*Figura 26 – Geração do relatório de viagem.*
 {: .legenda }
 
-**1. Limites do automóvel.** Para cada veículo são calculados limites de aceleração, travagem e curva, em função da potência, da massa, da tração e dos pneus. Para o Audi A3 utilizado, com 150 kg de ocupantes, obtêm-se 0,47 g em curva, 0,48 g em aceleração e 0,52 g em travagem. Trata-se de limiares empíricos para condução em estrada, inferiores à aderência dos pneus.
+**1. Limites dinâmicos do automóvel (aceleração, travagem, lateral e giroscópio).** A função `computeDynamicKammLimits` (em `telemetry-core.cjs`), partilhada entre o painel em tempo real, o gerador de PDF e o simulador, calcula limites empíricos para condução em estrada (inferiores ao limite físico de aderência dos pneus) a partir da massa em vazio (m<sub>vazio</sub>), da massa dos ocupantes (m<sub>ocup</sub>, definindo m<sub>bruta</sub> = m<sub>vazio</sub> + m<sub>ocup</sub> e ρ = m<sub>vazio</sub> / m<sub>bruta</sub>), da potência (P<sub>HP</sub>), do tempo 0–100 km/h (t<sub>0–100</sub>), do binário (τ), da tração, do segmento, da carroçaria e da medida dos pneus.
+
+*Aceleração longitudinal:* combina a aceleração específica estimada pela potência à velocidade de referência de 15 m/s, a<sub>P</sub> = (P<sub>HP</sub> · 745,7) / (m<sub>bruta</sub> · 15 · g), com a aceleração média 0–100 km/h corrigida pela carga, a<sub>0–100</sub> = (27,78 / (t<sub>0–100</sub> · g)) · ρ (ou 0,85 · a<sub>P</sub> se t<sub>0–100</sub> faltar), um bónus de binário b<sub>τ</sub> = clamp((τ / (m<sub>bruta</sub> / 1000) − 120) / 2500, 0, 0,06) e o fator de tração k<sub>tração</sub> (1,08 AWD/4WD, 1,02 RWD, 0,92 FWD):
+
+<div class="formula"><math display="block"><msub><mi>a</mi><mtext>acel,lim</mtext></msub><mo>=</mo><mtext>clamp</mtext><mo>(</mo><mo>(</mo><mn>0,18</mn><mo>+</mo><mn>0,34</mn><mo>⋅</mo><msub><mi>a</mi><mi>P</mi></msub><mo>+</mo><mn>0,32</mn><mo>⋅</mo><msub><mi>a</mi><mtext>0–100</mtext></msub><mo>+</mo><msub><mi>b</mi><mi>τ</mi></msub><mo>)</mo><mo>⋅</mo><msub><mi>k</mi><mtext>tração</mtext></msub><mo>,</mo><mspace width="0.4em"/><mn>0,30</mn><mo>,</mo><mspace width="0.4em"/><mn>0,85</mn><mo>)</mo><mspace width="0.5em"/><mo>(</mo><mi>g</mi><mo>)</mo></math></div>
+
+*Aceleração lateral e travagem:* partem dos referenciais de estrada (0,47 g lateral e 0,52 g em travagem) ajustados pelo fator de pneu k<sub>pneu</sub> = clamp((L<sub>pneu</sub> / 205)<sup>0,32</sup> · (R<sub>pneu</sub> / 0,316)<sup>0,15</sup>, 0,90, 1,18), pelo fator de segmento/chassis k<sub>chassis</sub> (0,94 utilitário a 1,32 superdesportivo), pelo fator de carroçaria k<sub>carroçaria</sub> (0,91 SUV/pickup a 1,04 coupé/roadster) e pela penalização de carga Δ<sub>carga</sub> = 0,12 · min(0,35, m<sub>ocup</sub> / m<sub>vazio</sub>):
+
+<div class="formula"><math display="block"><msub><mi>a</mi><mtext>lat,lim</mtext></msub><mo>=</mo><mtext>clamp</mtext><mo>(</mo><mn>0,47</mn><mo>⋅</mo><msub><mi>k</mi><mtext>pneu</mtext></msub><mo>⋅</mo><msub><mi>k</mi><mtext>chassis</mtext></msub><mo>⋅</mo><msub><mi>k</mi><mtext>carroçaria</mtext></msub><mo>−</mo><msub><mi>Δ</mi><mtext>carga</mtext></msub><mo>,</mo><mspace width="0.4em"/><mn>0,38</mn><mo>,</mo><mspace width="0.4em"/><mn>0,82</mn><mo>)</mo><mspace width="0.5em"/><mo>(</mo><mi>g</mi><mo>)</mo></math></div>
+
+<div class="formula"><math display="block"><msub><mi>a</mi><mtext>trav,lim</mtext></msub><mo>=</mo><mtext>clamp</mtext><mo>(</mo><mn>0,52</mn><mo>⋅</mo><msub><mi>k</mi><mtext>pneu</mtext></msub><mo>⋅</mo><msub><mi>k</mi><mtext>chassis</mtext></msub><mo>−</mo><mn>0,5</mn><mo>⋅</mo><msub><mi>Δ</mi><mtext>carga</mtext></msub><mo>,</mo><mspace width="0.4em"/><mtext>max</mtext><mo>(</mo><mn>0,42</mn><mo>,</mo><mspace width="0.2em"/><msub><mi>a</mi><mtext>acel,lim</mtext></msub><mo>,</mo><mspace width="0.2em"/><msub><mi>a</mi><mtext>lat,lim</mtext></msub><mo>)</mo><mo>,</mo><mspace width="0.4em"/><mn>0,85</mn><mo>)</mo><mspace width="0.5em"/><mo>(</mo><mi>g</mi><mo>)</mo></math></div>
+
+Em pisos com aderência reduzida (μ < 0,95), todos os limites são multiplicados por μ / 0,95 e nunca excedem μ; no modo competição do simulador aplica-se um fator de 1,25×, também limitado por μ. Para o Audi A3 utilizado, com 150 kg de ocupantes, obtêm-se **0,47 g** em curva, **0,48 g** em aceleração e **0,52 g** em travagem.
+
+*Critérios do giroscópio (ω):* não é fixado um limite estático de taxa de guinada por modelo, uma vez que ω<sub>z</sub> = v / R depende da velocidade e do raio da curva. Em vez disso, o giroscópio é avaliado através de dois limites: na deteção de **derrapagem cinemática** (acima de 25 km/h), verifica-se a coerência entre a aceleração lateral medida e a aceleração centrípeta esperada pelo produto v · ω<sub>z</sub>; na deteção de **capotamento em tempo real** (`Accident Detection`), aplica-se o limiar de segurança absoluto |ω| ≥ 120 °/s (ou veículo invertido), em paralelo com o limiar de impacto ≥ 3,5 g.
+
+<div class="formula"><math display="block"><mo>|</mo><msub><mi>a</mi><mtext>lat</mtext></msub><mo>−</mo><mfrac><mrow><mi>v</mi><mo>⋅</mo><msub><mi>ω</mi><mi>z</mi></msub></mrow><mi>g</mi></mfrac><mo>|</mo><mo>&gt;</mo><mn>0,35</mn><mspace width="0.3em"/><mi>g</mi></math></div>
 
 **2. Índice de utilização.** Em cada amostra é calculado o índice
 
@@ -585,7 +578,7 @@ O código encontra-se acessível a partir desta página (Tabela 8). As credencia
 | :--- | :--- |
 | ATmega328P | [main.c](codigo/atmega328p/src/main.c), [telemetry_logic.h](codigo/atmega328p/include/telemetry_logic.h) e [testes](codigo/atmega328p/test/test_logic/test_logic.c) |
 | ESP8266 | [main.cpp](codigo/esp8266/src/main.cpp) |
-| Node-RED | [Funções JavaScript](codigo/node-red/funcoes.js), [fluxo completo](codigo/node-red/flows.json) e [repositório no GitHub](https://github.com/daniel-af25/LABSIS-node-red-JSON) (privado, acesso a pedido) |
+| Node-RED | [Funções JavaScript](codigo/node-red/funcoes.js), [fluxo completo](codigo/node-red/flows.json) e [repositório LABSIS-node-red-JSON no GitHub](https://github.com/daniel-af25/LABSIS-node-red-JSON) |
 | Relatório de viagem | [generate_trip_debrief.js](codigo/node-red/telemetry/generate_trip_debrief.js) e [telemetry-core.cjs](codigo/node-red/telemetry/telemetry-core.cjs) |
 | Simulador (extra) | [Repositório telemetry-sim no GitHub](https://github.com/daniel-af25/telemetry-sim) e [página do simulador](https://daniel-af25.github.io/telemetry-sim/) |
 
