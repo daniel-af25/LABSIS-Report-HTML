@@ -1,4 +1,4 @@
-O software é composto por três partes: o programa do ATmega328P (versão simplificada equivalente à versão 15 utilizada nos ensaios), o programa do ESP8266 e o servidor. Os fluxogramas seguem a simbologia normalizada:
+O software é composto por três partes: o programa do ATmega328P (versão 15), o programa do ESP8266 e o servidor. Os fluxogramas seguem a simbologia normalizada:
 
 ```mermaid
 flowchart LR

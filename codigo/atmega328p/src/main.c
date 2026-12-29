@@ -1,9 +1,8 @@
 /*
  * Sistema de Telemetria Automovel LABSIS - ATmega328P a 16 MHz (Arduino Nano V3)
  *
- * Versao simplificada para apresentacao no relatorio: mantem os mesmos registos,
- * perifericos, calculos e formato JSON do firmware utilizado nos ensaios,
- * removendo rotinas auxiliares de recuperacao em andamento e codigo assembly.
+ * Le os sensores da placa (MPU6050, BH1750, NEO-6M, LM35Z e bateria),
+ * controla a ventoinha por PWM e envia uma linha JSON a 5 Hz para o ESP8266.
  *
  *   Pino        Ligacao
  *   ----------  --------------------------------------------------------------
