@@ -3,30 +3,30 @@
 <div class="tres" markdown="1">
 <figure>
 <video controls muted playsinline preload="metadata" poster="assets/videos/dashboard_curvas.jpg" src="assets/videos/dashboard_curvas.mp4"></video>
-<figcaption>Vídeo 1 – Painel em zona de curvas, com classificação da manobra e cálculo do raio.</figcaption>
+<figcaption>Vídeo 2 – Painel em zona de curvas, com classificação da manobra e cálculo do raio.</figcaption>
 </figure>
 <figure>
 <video controls muted playsinline preload="metadata" poster="assets/videos/dashboard_completo.jpg" src="assets/videos/dashboard_completo.mp4"></video>
-<figcaption>Vídeo 2 – Vista completa do painel em nó rodoviário (~1550 lux), com ondas G-Force, mapa e controlos de sessão.</figcaption>
+<figcaption>Vídeo 3 – Vista completa do painel em nó rodoviário (~1550 lux), com ondas G-Force, mapa e controlos de sessão.</figcaption>
 </figure>
 <figure>
 <video controls muted playsinline preload="metadata" poster="assets/videos/pcb_e_painel_autoestrada.jpg" src="assets/videos/pcb_e_painel_autoestrada.mp4"></video>
-<figcaption>Vídeo 3 – Ensaio real em autoestrada (~108 km/h): PCB V3 em funcionamento lado a lado com o painel no tablet.</figcaption>
+<figcaption>Vídeo 4 – Ensaio real em autoestrada (~108 km/h): PCB V3 em funcionamento lado a lado com o painel no tablet.</figcaption>
 </figure>
 </div>
 
 <div class="tres" markdown="1">
 <figure>
 <video controls muted playsinline preload="metadata" poster="assets/videos/estrada_e_painel.jpg" src="assets/videos/estrada_e_painel.mp4"></video>
-<figcaption>Vídeo 4 – Vista real do habitáculo e da estrada (~78 km/h), com transição para a telemetria em tempo real.</figcaption>
+<figcaption>Vídeo 5 – Vista real do habitáculo e da estrada (~78 km/h), com transição para a telemetria em tempo real.</figcaption>
 </figure>
 <figure>
 <video controls muted playsinline preload="metadata" poster="assets/videos/placa_em_viagem.jpg" src="assets/videos/placa_em_viagem.mp4"></video>
-<figcaption>Vídeo 5 – PCB V3 em funcionamento durante a viagem. O LED branco pisca a 1 Hz.</figcaption>
+<figcaption>Vídeo 6 – PCB V3 em funcionamento durante a viagem. O LED branco pisca a 1 Hz.</figcaption>
 </figure>
 <figure>
 <video controls muted playsinline preload="metadata" poster="assets/videos/pcb_bancada_ventoinha.jpg" src="assets/videos/pcb_bancada_ventoinha.mp4"></video>
-<figcaption>Vídeo 6 – PCB V3 completa em bancada alimentada por powerbank de 5 V, com LED a 1 Hz, ventoinha em funcionamento e ecrã OLED a atualizar a temperatura em tempo real.</figcaption>
+<figcaption>Vídeo 7 – PCB V3 completa em bancada alimentada por powerbank de 5 V, com LED a 1 Hz, ventoinha em funcionamento e ecrã OLED a atualizar a temperatura em tempo real.</figcaption>
 </figure>
 </div>
 
@@ -67,25 +67,25 @@ Foram realizadas cinco viagens reais em estrada, totalizando cerca de 104 km e 2
 
 #### 5.3.1 Viagem de 7 de novembro (breadboard, 1 Hz, Toyota Yaris)
 
-Registada em duas partes posteriormente reunidas, esta viagem percorreu 26,7 km em 40 min 29 s, atingindo 85,1 km/h (Figura 27). Foram assinalados oito incidentes: três em curva, dois em aceleração, um combinado e duas derrapagens. A pontuação de **93 pontos** (86 a 100) resulta sobretudo dos limites mais baixos atribuídos ao Toyota Yaris (0,42 g em curva, 0,33 g em aceleração e 0,47 g em travagem), calculados sem a massa dos ocupantes por não ter sido registada. Com os limites do Audi A3, nenhuma amostra excederia a elipse. As duas derrapagens assentam numa única amostra cada, pelo que se consideram prováveis falsas deteções — evidenciando a sensibilidade da pontuação aos parâmetros de cada automóvel.
+Registada em duas partes posteriormente reunidas, esta viagem percorreu 26,7 km em 40 min 29 s, atingindo 85,1 km/h (Figura 29). Foram assinalados oito incidentes: três em curva, dois em aceleração, um combinado e duas derrapagens. A pontuação de **93 pontos** (86 a 100) resulta sobretudo dos limites mais baixos atribuídos ao Toyota Yaris (0,42 g em curva, 0,33 g em aceleração e 0,47 g em travagem), calculados sem a massa dos ocupantes por não ter sido registada. Com os limites do Audi A3, nenhuma amostra excederia a elipse. As duas derrapagens assentam numa única amostra cada, pelo que se consideram prováveis falsas deteções — evidenciando a sensibilidade da pontuação aos parâmetros de cada automóvel.
 
 ![Viagem de 7 de novembro](assets/graficos/viagem_0711.svg)
 
-*Figura 27 – Viagem de 7 de novembro (Toyota Yaris, breadboard a 1 Hz): perfil de velocidade e círculo de Kamm (diagrama G-G) [[1]](#ref-1).*
+*Figura 29 – Viagem de 7 de novembro (Toyota Yaris, breadboard a 1 Hz): perfil de velocidade e círculo de Kamm (diagrama G-G) [[1]](#ref-1).*
 {: .legenda }
 
 #### 5.3.2 Viagens de 17 de novembro, 17h21 e 17h52 (breadboard, 5 Hz, Audi A3)
 
-Estes dois ensaios urbanos foram realizados com o Audi A3 ainda na montagem em *breadboard*, mas já com o recetor GPS NEO-6M configurado para **5 Hz**, registando taxas de receção de 99,5 % e 99,7 % (Figura 28). A primeira viagem (17h21) percorreu 5,5 km em 18 min 10 s, com velocidade máxima de 58,5 km/h (média de 17,9 km/h), picos de 0,40 g lateral e −0,39 g em travagem e temperatura no habitáculo até 35,2 °C. A segunda (17h52) percorreu 2,4 km em 12 min 15 s, com velocidade máxima de 39,6 km/h (média de 11,7 km/h), picos de 0,34 g lateral e 0,26 g em aceleração e 33,1 °C. Em ambas as sessões, todas as amostras permaneceram dentro da elipse de limites do Audi A3, resultando em **100 pontos** e zero incidentes — servindo de referência urbana para o mesmo automóvel antes da passagem para a PCB V3 em autoestrada.
+Estes dois ensaios urbanos foram realizados com o Audi A3 ainda na montagem em *breadboard*, mas já com o recetor GPS NEO-6M configurado para **5 Hz**, registando taxas de receção de 99,5 % e 99,7 % (Figura 30). A primeira viagem (17h21) percorreu 5,5 km em 18 min 10 s, com velocidade máxima de 58,5 km/h (média de 17,9 km/h), picos de 0,40 g lateral e −0,39 g em travagem e temperatura no habitáculo até 35,2 °C. A segunda (17h52) percorreu 2,4 km em 12 min 15 s, com velocidade máxima de 39,6 km/h (média de 11,7 km/h), picos de 0,34 g lateral e 0,26 g em aceleração e 33,1 °C. Em ambas as sessões, todas as amostras permaneceram dentro da elipse de limites do Audi A3, resultando em **100 pontos** e zero incidentes — servindo de referência urbana para o mesmo automóvel antes da passagem para a PCB V3 em autoestrada.
 
 ![Viagens urbanas de 17 de novembro](assets/graficos/viagens_1711.svg)
 
-*Figura 28 – Viagens urbanas de 17 de novembro (Audi A3, breadboard a 5 Hz): perfis de velocidade e círculo de Kamm (diagrama G-G) [[1]](#ref-1).*
+*Figura 30 – Viagens urbanas de 17 de novembro (Audi A3, breadboard a 5 Hz): perfis de velocidade e círculo de Kamm (diagrama G-G) [[1]](#ref-1).*
 {: .legenda }
 
 #### 5.3.3 Viagens de 28 de dezembro, ida e volta (PCB V3, 5 Hz, Audi A3)
 
-Os ensaios com a PCB V3 decorreram maioritariamente em autoestrada (Figuras 29 e 30). Na **ida** (36,1 km, 36 min 3 s, máx. 132,0 km/h), foi registado apenas um incidente fora do limite — numa curva percorrida a 20 km/h, com 0,48 g laterais e 0,21 g longitudinais — resultando em **99 pontos** (95 a 100). Na **volta** (33,1 km, 29 min 56 s, máx. 116,9 km/h), reunida a partir de duas partes, obtiveram-se **100 pontos** (98 a 100) e zero incidentes; os 9 min 25 s (16,9 km) em que a placa foi segurada à mão contam para a distância e para o mapa, mas foram excluídos da pontuação (referente aos restantes 16,2 km).
+Os ensaios com a PCB V3 decorreram maioritariamente em autoestrada (Figuras 31 e 32). Na **ida** (36,1 km, 36 min 3 s, máx. 132,0 km/h), foi registado apenas um incidente fora do limite — numa curva percorrida a 20 km/h, com 0,48 g laterais e 0,21 g longitudinais — resultando em **99 pontos** (95 a 100). Na **volta** (33,1 km, 29 min 56 s, máx. 116,9 km/h), reunida a partir de duas partes, obtiveram-se **100 pontos** (98 a 100) e zero incidentes; os 9 min 25 s (16,9 km) em que a placa foi segurada à mão contam para a distância e para o mapa, mas foram excluídos da pontuação (referente aos restantes 16,2 km).
 
 <div class="lado-a-lado" markdown="1">
 
@@ -95,12 +95,12 @@ Os ensaios com a PCB V3 decorreram maioritariamente em autoestrada (Figuras 29 e
 
 </div>
 
-*Figura 29 – Perfis de velocidade medidos pelo GPS a 28 de dezembro (ida e volta). As interrupções da linha correspondem a falhas pontuais de transmissão.*
+*Figura 31 – Perfis de velocidade medidos pelo GPS a 28 de dezembro (ida e volta). As interrupções da linha correspondem a falhas pontuais de transmissão.*
 {: .legenda }
 
 ![Diagrama G-G](assets/graficos/diagrama_gg.svg)
 
-*Figura 30 – Círculos de Kamm (diagramas G-G) [[1]](#ref-1) das viagens de 28 de dezembro (ida e volta com a placa fixa).*
+*Figura 32 – Círculos de Kamm (diagramas G-G) [[1]](#ref-1) das viagens de 28 de dezembro (ida e volta com a placa fixa).*
 {: .legenda }
 
 Nos ensaios de 28 de dezembro, realizados ainda com a PCB instalada num suporte provisório antes da montagem definitiva na caixa 3D, os registos de orientação inercial foram alinhados em pós-processamento com o referencial do automóvel e foram estimadas duas breves interrupções do sinal GPS (31 s na ida e 24 s na volta). Os ficheiros originais encontram-se preservados na secção de dados disponíveis (secção 5.7).
@@ -122,7 +122,7 @@ A passagem para a PCB V3 representou uma evolução substancial em estabilidade 
 
 ### 5.5 Relatórios de viagem
 
-A Figura 31 reúne os relatórios gerados automaticamente pelo sistema. Cada página pode ser ampliada.
+A Figura 33 reúne os relatórios gerados automaticamente pelo sistema. Cada página pode ser ampliada.
 
 <details markdown="1" open>
 <summary>Viagem de 7/11 (breadboard, Toyota Yaris): 93 pontos</summary>
@@ -204,7 +204,7 @@ A Figura 31 reúne os relatórios gerados automaticamente pelo sistema. Cada pá
 
 </details>
 
-*Figura 31 – Relatórios de viagem gerados pelo sistema. Mapa: © OpenStreetMap contributors.*
+*Figura 33 – Relatórios de viagem gerados pelo sistema. Mapa: © OpenStreetMap contributors.*
 {: .legenda }
 
 ### 5.6 Alertas e envio por email
@@ -217,10 +217,10 @@ A Figura 31 reúne os relatórios gerados automaticamente pelo sistema. Cada pá
 
 </div>
 
-*Figura 32 – Mensagens enviadas automaticamente: alerta de impacto e relatório de viagem.*
+*Figura 34 – Mensagens enviadas automaticamente: alerta de impacto e relatório de viagem.*
 {: .legenda }
 
-O alerta (Figura 32) foi recebido durante uma viagem de 28 de outubro e demonstra o envio automático da mensagem. Tratou-se de um falso alarme, originado por leituras isoladas sem significado físico, que não voltaram a originar alertas nas viagens apresentadas, nas quais a aceleração horizontal não excedeu 0,71 g por eixo.
+O alerta (Figura 34) foi recebido durante uma viagem de 28 de outubro e demonstra o envio automático da mensagem. Tratou-se de um falso alarme, originado por leituras isoladas sem significado físico, que não voltaram a originar alertas nas viagens apresentadas, nas quais a aceleração horizontal não excedeu 0,71 g por eixo.
 
 ### 5.7 Dados disponíveis
 
@@ -236,19 +236,19 @@ Principais funcionalidades implementadas:
 - **Visualização 3D e Laboratório de Engenharia (Lab 2D/3D):** mapa 3D com relevo (DEM) e edifícios extrudidos, modelo 3D articulado do veículo com inclinação de carroçaria e vetores de força por roda, além dos modos **Lab 3D Isométrico** e **Lab 2D Top-Down** com séries temporais sincronizadas.
 - **Análise pós-viagem e exportação:** repetição de incidentes em câmara lenta (*Black Box Replay* a 0,25×), reavaliação de limites (aderência seco/molhado/gelo, massa de ocupantes ou troca de veículo), modo *Ghost Car*, comparação entre viagens, margem até ao limite por curva, diagnóstico de qualidade de dados e exportação de relatório A4 e vídeo WebM.
 
-O Vídeo 7 ilustra o simulador atualizado em execução na vista Mapa 3D Vetorial (viagem real de 28 de dezembro, ida) e a Figura 33 apresenta a interface completa com mapa vetorial 3D, HUD, barras de carga, canal de luminosidade e painel de incidentes.
+O Vídeo 8 ilustra o simulador atualizado em execução na vista Mapa 3D Vetorial (viagem real de 28 de dezembro, ida) e a Figura 35 apresenta a interface completa com mapa vetorial 3D, HUD, barras de carga, canal de luminosidade e painel de incidentes.
 
 <figure>
 <video controls muted playsinline preload="metadata" poster="assets/videos/simulador_demo.jpg" src="assets/videos/simulador_demo.mp4"></video>
-<figcaption>Vídeo 7 – Demonstração do simulador telemetry-sim em modo Mapa 3D Vetorial (viagem real de 28 de dezembro, ida).</figcaption>
+<figcaption>Vídeo 8 – Demonstração do simulador telemetry-sim em modo Mapa 3D Vetorial (viagem real de 28 de dezembro, ida).</figcaption>
 </figure>
 
 ![Simulador 3D em mapa](assets/imagens/simulador.jpg)
 
-*Figura 33 – Interface completa do simulador telemetry-sim [[20]](#ref-20) em vista Mapa 3D Vetorial aplicada à viagem real de 28 de dezembro (ida), com HUD, diagrama G-G, carga vertical Fz, 5 pilares, luminosidade e Black Box. Mapa: © OpenStreetMap contributors, © OpenFreeMap.*
+*Figura 35 – Interface completa do simulador telemetry-sim [[20]](#ref-20) em vista Mapa 3D Vetorial aplicada à viagem real de 28 de dezembro (ida), com HUD, diagrama G-G, carga vertical Fz, 5 pilares, luminosidade e Black Box. Mapa: © OpenStreetMap contributors, © OpenFreeMap.*
 {: .legenda }
 
-A Figura 34 mostra o laboratório de engenharia aplicado à viagem real de 17 de novembro (17h21, Audi A3), permitindo inspecionar em detalhe a distribuição vertical de carga e o comportamento dinâmico em cada instante.
+A Figura 36 mostra o laboratório de engenharia aplicado à viagem real de 17 de novembro (17h21, Audi A3), permitindo inspecionar em detalhe a distribuição vertical de carga e o comportamento dinâmico em cada instante.
 
 <div class="lado-a-lado" markdown="1">
 
@@ -258,5 +258,5 @@ A Figura 34 mostra o laboratório de engenharia aplicado à viagem real de 17 de
 
 </div>
 
-*Figura 34 – Laboratório de engenharia do simulador aplicado à viagem real de 17 de novembro (17h21, Audi A3): vista 3D isométrica com forças verticais Fz (à esquerda) e vista 2D top-down com trajeto ENU, diagrama G-G, barras de carga e séries temporais (à direita).*
+*Figura 36 – Laboratório de engenharia do simulador aplicado à viagem real de 17 de novembro (17h21, Audi A3): vista 3D isométrica com forças verticais Fz (à esquerda) e vista 2D top-down com trajeto ENU, diagrama G-G, barras de carga e séries temporais (à direita).*
 {: .legenda }

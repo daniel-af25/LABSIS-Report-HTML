@@ -77,18 +77,16 @@ A Figura 7 representa a lei de controlo. A ventoinha é ativada aos 20 °C e des
 
 ### 3.4 Esquema elétrico
 
-O esquema da placa construída encontra-se na Figura 8, o espaço reservado para o esquema equivalente com o microcontrolador ATmega328P discreto e oscilador externo na Figura 9, e os circuitos auxiliares são descritos na Tabela 5.
+O esquema da placa construída (baseada no Arduino Nano V3) encontra-se na Figura 8, o esquema equivalente com o microcontrolador ATmega328P discreto e oscilador externo de 16 MHz na Figura 9, e os circuitos auxiliares são descritos na Tabela 5.
 
 [![Esquema elétrico da PCB V3](assets/imagens/esquema_eletrico_v3.png)](assets/imagens/esquema_eletrico_v3.png)
 
-*Figura 8 – Esquema elétrico da versão V3 (selecionar para ampliar). Disponível também em [PDF](dados/esquema/esquema_eletrico_v3.pdf).*
+*Figura 8 – Esquema elétrico da versão V3 construída com Arduino Nano V3 (selecionar para ampliar). Disponível também em [PDF](dados/esquema/esquema_eletrico_v3.pdf).*
 {: .legenda }
 
-<!-- ESQUEMA ATMEGA328P DISCRETO: substituir placeholder_esquema_atmega328p.svg pela imagem definitiva. -->
+[![Esquema elétrico com ATmega328P discreto e oscilador externo de 16 MHz](assets/imagens/esquema_eletrico_atmega328p.png)](assets/imagens/esquema_eletrico_atmega328p.png)
 
-![Espaço reservado para o esquema elétrico com ATmega328P e oscilador externo de 16 MHz](assets/imagens/placeholder_esquema_atmega328p.svg)
-
-*Figura 9 – Esquema elétrico com microcontrolador ATmega328P e oscilador externo de 16 MHz (em substituição do Arduino Nano V3), conforme solicitado pelos docentes.*
+*Figura 9 – Esquema elétrico equivalente com microcontrolador ATmega328P-AU (TQFP-32) discreto, oscilador externo de 16 MHz e condensadores de carga de 22 pF, em substituição do Arduino Nano V3 (selecionar para ampliar). Disponível também em [PDF](dados/esquema/esquema_eletrico_atmega328p.pdf).*
 {: .legenda }
 
 | Circuito | Componentes | Descrição |
@@ -98,14 +96,17 @@ O esquema da placa construída encontra-se na Figura 8, o espaço reservado para
 | *Reset* | R1 = 10 kΩ, SW1 | Mantém o pino a 5 V e permite a reinicialização da placa |
 | Referência do ADC | C3 = 100 nF | Estabiliza a tensão de referência no pino AREF |
 | Alimentação | C5 = 470 µF, C6 = 100 nF, D3 | Os condensadores absorvem os picos de corrente do Wi-Fi e da ventoinha; o LED sinaliza a presença de tensão |
-| *Jumper* J5 | — | Isola o GPS do pino RX durante a programação do Nano por USB, que utiliza o mesmo pino |
+| Interruptor geral e LED 1 Hz | J8, R7 = 330 Ω, D2 | J8 liga ao interruptor deslizante externo (corte geral dos +5 V); R7 e D2 implementam o LED de estado a 1 Hz no pino D9 (PB1) |
+| *Jumper* J5 | — | Isola o GPS do pino RX durante a programação por USB/UART, que utiliza o mesmo pino |
 | Desacoplamento | C7, C8, C9 = 100 nF; R10 = 1 kΩ | Filtram a alimentação dos módulos e protegem a saída do LM35 |
 | Expansão | J7 | Disponibiliza A2, A3, D2, D3 e o barramento I²C para sensores adicionais |
+| Oscilador e desacoplamento do MCU (Fig. 9) | Y1 = 16 MHz; C1, C2 = 22 pF; C11, C12 = 100 nF | Relógio externo de quartzo ligado a XTAL1/XTAL2 (PB6/PB7) e desacoplamento local de VCC e AVCC na versão com ATmega328P discreto |
+| Programação ICSP e UART/FTDI (Fig. 9) | J4 (2×3), J9 (1×6), C13 = 100 nF | Gravação de *fuses*/*bootloader* por SPI (J4) e programação série com *auto-reset* via DTR (J9 + C13) na versão discreta |
 
 *Tabela 5 – Circuitos auxiliares do esquema.*
 {: .legenda }
 
-O cristal e os dois condensadores assinalados no esquema como "DNP" (*do not populate*) representam o circuito de relógio do ATmega328P. Estes componentes não são montados, uma vez que já se encontram integrados no Arduino Nano.
+Na placa efetivamente construída e ensaiada em estrada (Figura 8), recorreu-se ao Arduino Nano V3, pelo que o cristal de 16 MHz e os dois condensadores de 22 pF aparecem assinalados como "DNP" (*do not populate*), uma vez que já se encontram integrados no módulo. De forma a cumprir integralmente o requisito de desenho do sistema mínimo do microcontrolador, a Figura 9 apresenta o esquema equivalente com o ATmega328P-AU (TQFP-32) discreto, onde o cristal Y1 e os condensadores C1 e C2 são ligados diretamente aos pinos PB6/XTAL1 e PB7/XTAL2, complementados pelo desacoplamento local (C11, C12) e pelos conectores de programação ICSP (J4) e UART/FTDI (J9 + C13), preservando exatamente o mesmo mapeamento de pinos e o mesmo programa em C.
 
 ### 3.5 Montagem 1: breadboard
 
@@ -118,9 +119,9 @@ A primeira montagem (Figura 10) permitiu validar individualmente os sensores, o 
 
 A sua utilização em ambiente automóvel evidenciou a necessidade de uma solução mecanicamente mais robusta, com ligações permanentes e uma orientação fixa do acelerómetro.
 
-### 3.6 Montagem 2: placa de circuito impresso (V3)
+### 3.6 Montagem 2: placa de circuito impresso (V3 e equivalente ATmega328P)
 
-A PCB substitui a *breadboard* de prototipagem utilizada nos primeiros ensaios, integrando de forma robusta o hardware central e os componentes do sistema mínimo e diminuindo drasticamente o ruído elétrico e os maus contactos característicos de uma *breadboard*. A placa foi projetada no KiCad, com duas camadas, dimensões de 116 × 82 mm e um plano de massa na face inferior (Figura 11). As pistas têm 0,3 mm nos sinais, 0,5 mm nas alimentações e 0,65 mm na entrada de energia e na ventoinha. Os módulos são encaixados em *headers*, o que facilita a sua substituição. A antena do Wemos encontra-se sobre uma zona sem cobre, de modo a preservar a qualidade do sinal. A Figura 12 mostra a placa em utilização.
+A PCB substitui a *breadboard* de prototipagem utilizada nos primeiros ensaios, integrando de forma robusta o hardware central e os componentes do sistema mínimo e diminuindo drasticamente o ruído elétrico e os maus contactos característicos de uma *breadboard*. A placa foi projetada no KiCad, com duas camadas, dimensões de 116 × 82 mm e planos de massa (GND) nas faces superior e inferior (Figura 11). As pistas têm 0,3 mm nos sinais, 0,5 mm nas alimentações e 0,65 mm na entrada de energia e na ventoinha. Os módulos são encaixados em *headers*, o que facilita a sua substituição. A antena do Wemos encontra-se sobre uma zona sem cobre (*keepout*), de modo a preservar a qualidade do sinal. A Figura 12 mostra a placa construída em utilização.
 
 <div class="lado-a-lado" markdown="1">
 
@@ -134,7 +135,7 @@ A PCB substitui a *breadboard* de prototipagem utilizada nos primeiros ensaios, 
 
 </div>
 
-*Figura 11 – Layout da PCB V3: pistas e vista 3D da face superior (à esquerda) e da face inferior (à direita).*
+*Figura 11 – Layout da PCB V3 (Arduino Nano V3): pistas e vista 3D da face superior (à esquerda) e da face inferior (à direita).*
 {: .legenda }
 
 ![PCB V3 em funcionamento](assets/imagens/placa_em_uso.jpg)
@@ -142,18 +143,69 @@ A PCB substitui a *breadboard* de prototipagem utilizada nos primeiros ensaios, 
 *Figura 12 – PCB V3 completa em funcionamento, com todos os módulos montados, ecrã OLED ativo e ventoinha de 5 V ligada.*
 {: .legenda }
 
+Em correspondência direta com o esquema discreto da Figura 9, foi igualmente projetada e validada no KiCad (0 erros ERC, 0 violações DRC e 0 ligações em falta) a **PCB equivalente com o microcontrolador ATmega328P-AU (TQFP-32) discreto** (Figura 13). Todo o bloco mínimo do microcontrolador — `U1` (ATmega328P-AU), cristal `Y1` (16 MHz), condensadores de carga `C1`/`C2` (22 pF), desacoplamento `C11`/`C12` (100 nF), header `J4` (ICSP 2×3) e header `J9` (UART/FTDI 1×6) com condensador `C13` (100 nF) de *auto-reset* — foi acomodado exatamente na área anteriormente ocupada pelo Arduino Nano V3, mantendo inalteradas as dimensões externas (116 × 82 mm), os quatro furos M3 e a posição de todos os restantes módulos, garantindo compatibilidade direta com a mesma caixa impressa em 3D.
+
+<div class="lado-a-lado" markdown="1">
+
+![Pistas da face superior (ATmega328P discreto)](assets/imagens/pcb_atmega_cobre_superior.svg)
+
+![Pistas da face inferior (ATmega328P discreto)](assets/imagens/pcb_atmega_cobre_inferior.svg)
+
+![Vista 3D da face superior (ATmega328P discreto)](assets/imagens/pcb_atmega_topo.png)
+
+![Vista 3D da face inferior (ATmega328P discreto)](assets/imagens/pcb_atmega_inferior.png)
+
+</div>
+
+*Figura 13 – Layout da PCB equivalente com ATmega328P-AU discreto, cristal externo de 16 MHz, ICSP e UART/FTDI (116 × 82 mm, compatível com a mesma caixa 3D): pistas e vista 3D da face superior (à esquerda) e da face inferior (à direita).*
+{: .legenda }
+
 ### 3.7 Caixa e montagem final
 
-A alimentação é assegurada por uma **powerbank interna de 5 V**, fonte de energia dedicada e fixada sob a PCB que alimenta a totalidade do circuito e a ventoinha, conferindo independência energética e autonomia. A **caixa impressa em 3D** (Figura 13) constitui uma estrutura fechada que garante a integridade física do sistema, organizando-o em dois pisos: a *powerbank* no piso inferior e a PCB no piso superior, aparafusada a quatro pilares M3. A tampa inclui grelha para a ventoinha, janela térmica e de luminosidade para os sensores, e aberturas para o ecrã, os LEDs e a antena GPS. A montagem completa é apresentada na Figura 14.
+A alimentação é assegurada por uma **powerbank interna de 5 V** (*Urban Factory Juicee Max*, 5000 mAh), fonte de energia dedicada e fixada sob a PCB que alimenta a totalidade do circuito e a ventoinha, conferindo independência energética e autonomia. A **caixa impressa em 3D (versão V2)** (Figura 14 e Figura 15), com dimensões exteriores de **158,6 × 95,6 × 57,7 mm** (concebida em três peças estanques compatíveis com a área de impressão de uma Bambu Lab A1 Mini), constitui uma estrutura fechada que garante a integridade física do sistema, organizando-o em dois pisos: a *powerbank* no piso inferior (com janela lateral direita de carregamento) e a PCB no piso superior, assente sobre um separador isolador e aparafusada a quatro pilares M3.
 
-![Modelo 3D da caixa](assets/imagens/caixa_3d.jpg)
+A tampa superior integra a grelha e os furos M3 para a ventoinha de 30 × 30 mm, as janelas para o ecrã OLED e para o sensor de luminosidade BH1750, ranhuras de exaustão térmica e a gravação identificativa do projeto. Nas paredes laterais da base foram incorporados:
 
-*Figura 13 – Modelo 3D da caixa: base, separador da PCB e tampa.*
+- **Parede esquerda:** encaixe do botão de viagem (*Ninigi PS15BBK*, ligado a J6) e do interruptor deslizante geral ON/OFF (*Mauser 010-1219*, ligado a J8).
+- **Parede frontal:** ranhura lateral de visualização do LED de 1 Hz (D2, soldado na PCB), janela de acesso à porta USB-C / interface série (J9 na versão discreta) e rasgo superior (fechado pela tampa) para passagem de cabos do conector de expansão J7.
+- **Parede direita e traseira:** ranhura lateral para visualização do LED de alimentação (D3), ranhuras de saída de ar, passagem superior fechada pela tampa para o cabo coaxial RG-174 da antena GPS exterior (*Qoltec 57055*) e furo traseiro de Ø 6,7 mm opcional para conector SMA fêmea de painel.
+
+A montagem completa é apresentada na Figura 16 e demonstrada em funcionamento no Vídeo 1.
+
+[![Modelo 3D da caixa V2](assets/imagens/caixa_3d_v2.png)](assets/imagens/caixa_3d_v2.png)
+
+*Figura 14 – Modelo 3D da caixa final (versão V2, geometria suave): base, separador da PCB com quatro pilares M3 e tampa superior com gravação (selecionar para ampliar).*
 {: .legenda }
 
-<!-- FOTOGRAFIA FINAL: substituir placeholder_pcb_caixa.svg pela fotografia e escrever a legenda definitiva. -->
+[![Guia legendado das aberturas laterais da caixa V2](assets/imagens/caixa_3d_aberturas_v2.png)](assets/imagens/caixa_3d_aberturas_v2.png)
 
-![Espaço reservado para a fotografia da montagem completa](assets/imagens/placeholder_pcb_caixa.svg)
-
-*Figura 14 – Colocar foto completa PCB + Caixa 3D.*
+*Figura 15 – Guia legendado das quatro paredes laterais da caixa V2: controlos (botão e interruptor geral), ranhuras dos LEDs D2/D3, porta USB-C, rasgo do conector de expansão J7, passagem da antena GPS e janela da powerbank (selecionar para ampliar).*
 {: .legenda }
+
+<div class="lado-a-lado" markdown="1">
+
+[![Piso inferior com a powerbank instalada](assets/imagens/caixa_montagem_powerbank.jpg)](assets/imagens/caixa_montagem_powerbank.jpg)
+
+[![Interior da caixa com PCB aparafusada](assets/imagens/caixa_montagem_interior.jpg)](assets/imagens/caixa_montagem_interior.jpg)
+
+[![Vista superior da caixa fechada em funcionamento](assets/imagens/caixa_montagem_topo.jpg)](assets/imagens/caixa_montagem_topo.jpg)
+
+[![Parede frontal com LED 1 Hz aceso, USB-C e rasgo J7](assets/imagens/caixa_montagem_frente.jpg)](assets/imagens/caixa_montagem_frente.jpg)
+
+[![Parede esquerda com botão PS15BBK e interruptor geral](assets/imagens/caixa_montagem_esquerda.jpg)](assets/imagens/caixa_montagem_esquerda.jpg)
+
+[![Parede traseira com LED PWR verde aceso, furo SMA e exaustão](assets/imagens/caixa_montagem_traseira.jpg)](assets/imagens/caixa_montagem_traseira.jpg)
+
+[![Parede direita com cabo da antena GPS e acesso à powerbank](assets/imagens/caixa_montagem_direita.jpg)](assets/imagens/caixa_montagem_direita.jpg)
+
+[![Acesso exterior às portas USB-A e USB-C da powerbank](assets/imagens/caixa_montagem_usb_powerbank.jpg)](assets/imagens/caixa_montagem_usb_powerbank.jpg)
+
+</div>
+
+*Figura 16 – Montagem final da PCB na caixa impressa em 3D (selecionar para ampliar): piso inferior com a powerbank de 5000 mAh e cablagem dos controlos; piso superior com a PCB aparafusada nos pilares M3; vista superior fechada com OLED ativo, BH1750, ventoinha 30 × 30 mm e gravação; parede frontal com LED 1 Hz aceso, USB-C e rasgo J7; parede esquerda com botão de viagem e interruptor geral; parede traseira com LED PWR verde aceso e furo SMA; parede direita com saída da antena GPS exterior; e detalhe exterior das portas USB-A e USB-C de carregamento da powerbank.*
+{: .legenda }
+
+<figure>
+<video controls muted playsinline preload="metadata" poster="assets/videos/caixa_3d_demo.jpg" src="assets/videos/caixa_3d_demo.mp4"></video>
+<figcaption>Vídeo 1 – Demonstração da montagem final na caixa 3D: arranque com a caixa aberta (interruptor geral, LEDs e ecrã OLED) seguido da inspeção exterior completa (tampa gravada, ranhuras laterais dos LEDs, USB-C, rasgo J7, antena GPS e janela da powerbank).</figcaption>
+</figure>

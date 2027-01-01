@@ -14,7 +14,7 @@ O programa foi desenvolvido em C, com acesso direto aos registos, e está organi
 - `main.c`: rotinas de interação com o hardware;
 - `telemetry_logic.h`: cálculos e decisões independentes do hardware, o que permite o seu teste num computador.
 
-As interrupções executam as operações breves e prioritárias, e o ciclo principal (Figura 15) repete três tarefas, sem atrasos fixos. As esperas pelo hardware são curtas: cerca de 0,4 ms por leitura do MPU6050 (17 bytes a 400 kHz) e 0,1 ms por conversão do ADC, em cada período de 5 ms.
+As interrupções executam as operações breves e prioritárias, e o ciclo principal (Figura 17) repete três tarefas, sem atrasos fixos. As esperas pelo hardware são curtas: cerca de 0,4 ms por leitura do MPU6050 (17 bytes a 400 kHz) e 0,1 ms por conversão do ADC, em cada período de 5 ms.
 
 ```mermaid
 flowchart TB
@@ -30,7 +30,7 @@ flowchart TB
     R --> K
 ```
 
-*Figura 15 – Ciclo principal do ATmega328P.*
+*Figura 17 – Ciclo principal do ATmega328P.*
 {: .legenda }
 
 O ciclo é infinito, pelo que o fluxograma não inclui o símbolo de fim. Caso o programa bloqueie durante 2 s, o *watchdog* reinicia a placa.
@@ -114,14 +114,14 @@ flowchart TB
 
 </div>
 
-*Figura 16 – As três rotinas de interrupção.*
+*Figura 18 – As três rotinas de interrupção.*
 {: .legenda }
 
-A Figura 16 apresenta as três rotinas. A comutação do LED a cada 500 ms, realizada na interrupção, assegura uma frequência de **1 Hz**, independentemente da carga do ciclo principal.
+A Figura 18 apresenta as três rotinas. A comutação do LED a cada 500 ms, realizada na interrupção, assegura uma frequência de **1 Hz**, independentemente da carga do ciclo principal.
 
 #### 4.1.4 Configuração do GPS no arranque
 
-No arranque, o GPS inicia a 9600 bps. Após aguardar 1,5 s pela estabilização do módulo, o programa envia os comandos UBX de configuração e, no final, comuta o GPS e a USART para 115 200 bps (Figura 17).
+No arranque, o GPS inicia a 9600 bps. Após aguardar 1,5 s pela estabilização do módulo, o programa envia os comandos UBX de configuração e, no final, comuta o GPS e a USART para 115 200 bps (Figura 19).
 
 ```mermaid
 flowchart TB
@@ -132,7 +132,7 @@ flowchart TB
     D --> K(["Fim"]):::fim
 ```
 
-*Figura 17 – Configuração do GPS no arranque.*
+*Figura 19 – Configuração do GPS no arranque.*
 {: .legenda }
 
 Em funcionamento, a função `gps_service()` reúne os bytes recebidos em tramas, valida a soma de controlo e extrai da trama RMC a posição, a velocidade, o rumo e a hora; as tramas com erro são rejeitadas.
@@ -150,14 +150,14 @@ flowchart TB
     E -->|Sim| M[["MPU6050_Average_SI()"]]:::sub --> Z
 ```
 
-*Figura 18 – Leitura e acumulação periódica do MPU6050.*
+*Figura 20 – Leitura e acumulação periódica do MPU6050.*
 {: .legenda }
 
-A cada 5 ms são lidos os 14 bytes de aceleração, temperatura interna e giroscópio (Figura 18). As leituras válidas são acumuladas em inteiros de 32 bits e, no momento do envio, é calculada a média (cerca de 40 leituras), o que reduz o ruído, mas também atenua os impactos mais curtos. São rejeitadas as amostras fisicamente impossíveis, indicativas de um sensor reiniciado ou de uma ligação interrompida.
+A cada 5 ms são lidos os 14 bytes de aceleração, temperatura interna e giroscópio (Figura 20). As leituras válidas são acumuladas em inteiros de 32 bits e, no momento do envio, é calculada a média (cerca de 40 leituras), o que reduz o ruído, mas também atenua os impactos mais curtos. São rejeitadas as amostras fisicamente impossíveis, indicativas de um sensor reiniciado ou de uma ligação interrompida.
 
 #### 4.1.6 ADC: temperatura e bateria
 
-O LM35 e a bateria requerem tensões de referência distintas. Uma vez que o condensador do pino AREF retarda a transição de 5 V para 1,1 V, a leitura foi organizada em três estados (Figura 19):
+O LM35 e a bateria requerem tensões de referência distintas. Uma vez que o condensador do pino AREF retarda a transição de 5 V para 1,1 V, a leitura foi organizada em três estados (Figura 21):
 
 ```mermaid
 flowchart LR
@@ -166,14 +166,14 @@ flowchart LR
     S -->|referência estável| T
 ```
 
-*Figura 19 – Estados do ADC na alternância entre o LM35 e a bateria.*
+*Figura 21 – Estados do ADC na alternância entre o LM35 e a bateria.*
 {: .legenda }
 
 A temperatura final corresponde à média entre o LM35 e o sensor interno do MPU6050, suavizada por um filtro exponencial com fator 1/16.
 
 #### 4.1.7 Botão e ventoinha
 
-As duas funções são apresentadas na Figura 20.
+As duas funções são apresentadas na Figura 22.
 
 <div class="lado-a-lado" markdown="1">
 
@@ -201,7 +201,7 @@ flowchart TB
 
 </div>
 
-*Figura 20 – Leitura do botão e controlo da ventoinha.*
+*Figura 22 – Leitura do botão e controlo da ventoinha.*
 {: .legenda }
 
 #### 4.1.8 Envio da mensagem JSON
@@ -219,10 +219,10 @@ flowchart TB
     G -->|Não| H
 ```
 
-*Figura 21 – Preparação e envio de cada linha.*
+*Figura 23 – Preparação e envio de cada linha.*
 {: .legenda }
 
-A mensagem (Figura 21) é enviada à chegada de uma nova posição do GPS, com um intervalo mínimo de 100 ms, aos 250 ms se a posição se atrasar, ou a cada 200 ms na ausência de GPS. O formato é o seguinte (valores de exemplo):
+A mensagem (Figura 23) é enviada à chegada de uma nova posição do GPS, com um intervalo mínimo de 100 ms, aos 250 ms se a posição se atrasar, ou a cada 200 ms na ausência de GPS. O formato é o seguinte (valores de exemplo):
 
 ```json
 {"counter":1200, "timestamp":"2026-12-28 14:00:00.200", "status":"A",
@@ -360,10 +360,10 @@ flowchart TB
     K --> O
 ```
 
-*Figura 22 – Ciclo principal do ESP8266: ligação, publicação e ecrã.*
+*Figura 24 – Ciclo principal do ESP8266: ligação, publicação e ecrã.*
 {: .legenda }
 
-O funcionamento é apresentado na Figura 22. Na função `handleMqttConnection`, é efetuada uma tentativa de ligação ao *broker* a cada 2 s e, após 30 falhas consecutivas, é aberto o portal de configuração. Cada tentativa pode bloquear o ciclo durante alguns segundos, e o portal até 3 minutos. As mensagens são publicadas com QoS 0 e sem armazenamento local, pelo que as amostras desse período se perdem.
+O funcionamento é apresentado na Figura 24. Na função `handleMqttConnection`, é efetuada uma tentativa de ligação ao *broker* a cada 2 s e, após 30 falhas consecutivas, é aberto o portal de configuração. Cada tentativa pode bloquear o ciclo durante alguns segundos, e o portal até 3 minutos. As mensagens são publicadas com QoS 0 e sem armazenamento local, pelo que as amostras desse período se perdem.
 
 <div class="tres" markdown="1">
 
@@ -375,10 +375,10 @@ O funcionamento é apresentado na Figura 22. Na função `handleMqttConnection`,
 
 </div>
 
-*Figura 23 – Ecrãs do OLED: a ligar à rede, portal de configuração e funcionamento normal na PCB V3 (Wi-Fi, estado do MQTT, bateria, estado GPS, indicação REC ON/OFF, temperatura e velocidade).*
+*Figura 25 – Ecrãs do OLED: a ligar à rede, portal de configuração e funcionamento normal na PCB V3 (Wi-Fi, estado do MQTT, bateria, estado GPS, indicação REC ON/OFF, temperatura e velocidade).*
 {: .legenda }
 
-Se a rede configurada não for encontrada em 20 s, o ESP8266 cria uma rede própria (Figura 23), através da qual é possível selecionar outra rede e indicar o endereço do servidor.
+Se a rede configurada não for encontrada em 20 s, o ESP8266 cria uma rede própria (Figura 25), através da qual é possível selecionar outra rede e indicar o endereço do servidor.
 
 Configurações principais:
 
@@ -407,7 +407,7 @@ Configurações principais:
 
 ### 4.3 Servidor: Node-RED
 
-O fluxo do Node-RED está organizado em oito grupos funcionais: base de dados, tema do painel, telemetria em tempo real, segurança, mapa, perfis de condutor e veículo, gravação e relatório. Os fluxos e funções completos encontram-se atualizados no repositório [LABSIS-node-red-JSON](https://github.com/daniel-af25/LABSIS-node-red-JSON). A Figura 24 resume o tratamento de cada mensagem.
+O fluxo do Node-RED está organizado em oito grupos funcionais: base de dados, tema do painel, telemetria em tempo real, segurança, mapa, perfis de condutor e veículo, gravação e relatório. Os fluxos e funções completos encontram-se atualizados no repositório [LABSIS-node-red-JSON](https://github.com/daniel-af25/LABSIS-node-red-JSON). A Figura 26 resume o tratamento de cada mensagem.
 
 ```mermaid
 flowchart TB
@@ -427,7 +427,7 @@ flowchart TB
     L -->|Não| X
 ```
 
-*Figura 24 – Tratamento de cada mensagem no Node-RED (o painel, a segurança e a gravação são executados em paralelo).*
+*Figura 26 – Tratamento de cada mensagem no Node-RED (o painel, a segurança e a gravação são executados em paralelo).*
 {: .legenda }
 
 <details markdown="1">
@@ -454,7 +454,7 @@ flowchart TB
 
 O limiar de impacto é aplicado à média de 200 ms, o que corresponde a uma variação de velocidade de cerca de 25 km/h nesse intervalo. Choques mais curtos podem não originar alerta, pelo que se propõe o envio dos valores de pico (secção 6.3).
 
-**Base de dados.** A informação é armazenada em cinco tabelas (Figura 25):
+**Base de dados.** A informação é armazenada em cinco tabelas (Figura 27):
 
 ```mermaid
 erDiagram
@@ -491,7 +491,7 @@ erDiagram
     }
 ```
 
-*Figura 25 – Base de dados: principais colunas e relações lógicas entre tabelas.*
+*Figura 27 – Base de dados: principais colunas e relações lógicas entre tabelas.*
 {: .legenda }
 
 **Separação entre catálogo completo e frota ativa.** A tabela `car_catalog` armazena **25 374 automóveis** com as respetivas especificações técnicas completas (marca, série, segmento, carroçaria, potência, binário, tração, aceleração 0–100 km/h, massa em vazio e medida dos pneus), suportada pelo índice `idx_catalog_lookup (make, serie, year_start)` no SQLite. Durante a operação normal a 5 Hz, nem o Node-RED nem o navegador carregam essa tabela: a lista do painel (`Format Vehicles Dropdown`) e a sincronização de parâmetros (`Sync Vehicle Specs & Mass`) consultam exclusivamente a tabela leve `vehicles`, que contém apenas os automóveis efetivamente adicionados à frota local.
@@ -500,7 +500,7 @@ A tabela `car_catalog` só é consultada sob pedido quando o utilizador abre o a
 
 ### 4.4 Relatório de viagem e pontuação
 
-No final de cada viagem, o programa `generate_trip_debrief.js` gera os ficheiros PDF e CSV, segundo a Figura 26.
+No final de cada viagem, o programa `generate_trip_debrief.js` gera os ficheiros PDF e CSV, segundo a Figura 28.
 
 ```mermaid
 flowchart TB
@@ -514,7 +514,7 @@ flowchart TB
     H["Desenhar o mapa e<br/>gerar o PDF"]:::proc --> J["Enviar por email"]:::proc --> K(["Fim"]):::fim
 ```
 
-*Figura 26 – Geração do relatório de viagem.*
+*Figura 28 – Geração do relatório de viagem.*
 {: .legenda }
 
 **1. Limites dinâmicos do automóvel (aceleração, travagem, lateral e giroscópio).** A função `computeDynamicKammLimits` (em `telemetry-core.cjs`), partilhada entre o painel em tempo real, o gerador de PDF e o simulador, calcula limites empíricos para condução em estrada (inferiores ao limite físico de aderência dos pneus) a partir da massa em vazio (m<sub>vazio</sub>), da massa dos ocupantes (m<sub>ocup</sub>, definindo m<sub>bruta</sub> = m<sub>vazio</sub> + m<sub>ocup</sub> e ρ = m<sub>vazio</sub> / m<sub>bruta</sub>), da potência (P<sub>HP</sub>), do tempo 0–100 km/h (t<sub>0–100</sub>), do binário (τ), da tração, do segmento, da carroçaria e da medida dos pneus.
