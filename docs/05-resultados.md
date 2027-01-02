@@ -228,7 +228,7 @@ Os ficheiros CSV completos de cada viagem (incluindo partidas e chegadas) estão
 
 ### 5.8 Simulador 3D e análise pós-viagem (extra)
 
-Como complemento fora do âmbito da unidade curricular, foi desenvolvido o **[telemetry-sim](https://github.com/daniel-af25/telemetry-sim)** [[20]](#ref-20), uma aplicação web disponível online em [daniel-af25.github.io/telemetry-sim](https://daniel-af25.github.io/telemetry-sim/) (também compilável como aplicação Windows) que reproduz e analisa os ficheiros CSV LABSIS de 5 Hz diretamente no navegador. A solução é 100 % *client-side* (TypeScript, MapLibre GL e Three.js), sem necessidade de servidor nem de chaves de API, mantendo os ficheiros locais no computador do utilizador.
+Como complemento fora do âmbito da unidade curricular, foi desenvolvido o **[telemetry-sim](https://github.com/daniel-af25/telemetry-sim)** [[20]](#ref-20), uma aplicação web disponível online em [daniel-af25.github.io/telemetry-sim](https://daniel-af25.github.io/telemetry-sim/) (também disponível como [executável Windows](https://github.com/daniel-af25/telemetry-sim/releases/latest)) que reproduz e analisa os ficheiros CSV LABSIS de 5 Hz diretamente no navegador. A solução é 100 % *client-side* (TypeScript, MapLibre GL e Three.js), sem necessidade de servidor nem de chaves de API, mantendo os ficheiros locais no computador do utilizador.
 
 Principais funcionalidades implementadas:
 

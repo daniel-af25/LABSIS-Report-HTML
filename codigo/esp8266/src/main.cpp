@@ -1,97 +1,97 @@
 /*
- * LABSIS car telemetry - Wi-Fi bridge (ESP8266, NodeMCU v2)
+ * Telemetria Automovel LABSIS - ponte Wi-Fi (Wemos D1 mini / ESP8266)
  *
- * The Nano (ATmega328P) reads the sensors and sends one JSON line five times per second. This program:
- *   1. forwards every line, unchanged, to Node-RED over Wi-Fi (MQTT protocol);
- *   2. shows the main values and the recording state on a small OLED display;
- *   3. accepts new firmware over Wi-Fi (OTA, "over the air"), so the 3D-printed box can stay closed.
+ * O Arduino Nano / ATmega328P le os sensores e envia uma linha JSON cinco vezes por segundo. Este programa:
+ *   1. encaminha cada linha, sem alteracoes, para o Node-RED via Wi-Fi (protocolo MQTT);
+ *   2. mostra os valores principais e o estado da gravacao num pequeno ecra OLED;
+ *   3. aceita novo firmware por Wi-Fi (OTA, "over the air"), mantendo a caixa impressa em 3D fechada.
  *
- *   Pin (NodeMCU)   Connected to
- *   --------------  ------------------------------------------------------------
- *   D7 (GPIO13)     Serial input: JSON lines from the Nano, 115200 bps
- *   D8 (GPIO15)     Serial output (not used by this program)
- *   D2 (GPIO4)      OLED data (SDA)
- *   D1 (GPIO5)      OLED clock (SCL)
+ *   Pino (Wemos/D1)   Ligado a
+ *   ----------------  ------------------------------------------------------------
+ *   D7 (GPIO13)       Entrada serie: linhas JSON vindas do ATmega328P, 115200 bps
+ *   D8 (GPIO15)       Saida serie (nao utilizada por este programa)
+ *   D2 (GPIO4)        Dados I2C do OLED (SDA)
+ *   D1 (GPIO5)        Relogio I2C do OLED (SCL)
  *
- *   Nano --serial--> ESP8266 --MQTT "telemetry_01"--> Node-RED (dashboard, database)
- *                    ESP8266 <--MQTT "rec_status"---- Node-RED (is it recording?)
+ *   ATmega328P --serie--> ESP8266 --MQTT "telemetry_01"--> Node-RED (painel, base de dados)
+ *                         ESP8266 <--MQTT "rec_status"---- Node-RED (esta a gravar?)
  *
- * Because the lines are forwarded as they are, a new field from the Nano (for example "lux")
- * reaches Node-RED without changing this program, as long as the line fits the MQTT buffer.
+ * Como as linhas sao encaminhadas tal como chegam, qualquer novo campo enviado pelo ATmega328P
+ * (por exemplo "lux") chega ao Node-RED sem alterar este programa, desde que caiba no buffer MQTT.
  */
 #include <Arduino.h>
 #include <ESP8266WiFi.h>
-#include <ESP8266mDNS.h>             // Name on the local network: esp-telemetry.local
-#include <ESP8266WebServer.h>        // Status page on port 80
-#include <ESP8266HTTPUpdateServer.h> // Firmware upload from a browser (/update)
-#include <ArduinoOTA.h>              // Firmware upload from PlatformIO
-#include <PubSubClient.h>            // MQTT client
-#include <WiFiManager.h>             // Setup page to choose the Wi-Fi network from a phone
-#include <EEPROM.h>                  // Settings that survive a power cut
-#include <Wire.h>                    // I2C bus of the OLED
-#include <Adafruit_GFX.h>            // Text and shapes
-#include <Adafruit_SSD1306.h>        // OLED driver
+#include <ESP8266mDNS.h>             // Nome na rede local: esp-telemetry.local
+#include <ESP8266WebServer.h>        // Pagina de estado na porta 80
+#include <ESP8266HTTPUpdateServer.h> // Envio de firmware pelo navegador (/update)
+#include <ArduinoOTA.h>              // Envio de firmware pelo PlatformIO
+#include <PubSubClient.h>            // Cliente MQTT
+#include <WiFiManager.h>             // Portal de configuracao para escolher o Wi-Fi pelo telemovel
+#include <EEPROM.h>                  // Definicoes que se mantem apos corte de energia
+#include <Wire.h>                    // Barramento I2C do ecra OLED
+#include <Adafruit_GFX.h>            // Texto e primitivas graficas
+#include <Adafruit_SSD1306.h>        // Controlador do ecra OLED
 
 // =====================================================================
-// 0. DEFAULT WI-FI, MQTT & OTA CREDENTIALS (EDIT HERE BEFORE FLASHING)
+// 0. CREDENCIAIS WI-FI, MQTT E OTA POR OMISSAO (EDITAR ANTES DE GRAVAR)
 // =====================================================================
-// Default hotspot credentials used on first boot (when Wi-Fi Flash is empty)
-// or when resetting via the WiFiManager Captive Portal checkbox.
+// Credenciais do ponto de acesso por omissao usadas no primeiro arranque
+// (quando a Flash Wi-Fi esta vazia) ou ao repor definicoes pelo portal WiFiManager.
 const char* DEFAULT_SSID        = "<SSID>";
 const char* DEFAULT_PASSWORD    = "<PALAVRA_PASSE_WIFI>";
 const char* DEFAULT_MQTT_SERVER = "<ENDERECO_DO_BROKER>";
 const uint16_t DEFAULT_MQTT_PORT = 1883;
 
-// Wireless firmware update (OTA) settings:
-// - PlatformIO uses OTA_HOSTNAME + OTA_PASSWORD (via espota protocol)
-// - Browser fallback at http://<IP>/update uses OTA_USER + OTA_PASSWORD
+// Definicoes de atualizacao sem fios (OTA):
+// - O PlatformIO usa OTA_HOSTNAME + OTA_PASSWORD (protocolo espota)
+// - O envio pelo navegador em http://<IP>/update usa OTA_USER + OTA_PASSWORD
 const char* OTA_HOSTNAME = "esp-telemetry";
 const char* OTA_USER     = "admin";
 const char* OTA_PASSWORD = "<PALAVRA_PASSE_OTA>";
 
-// MQTT topics:
-// - topic_telemetry : ESP8266 -> Node-RED 5 Hz JSON telemetry stream
-// - topic_debug     : ESP8266 -> Node-RED online/offline state & 10s diagnostics
-// - topic_rec_status: Node-RED -> ESP8266 "1"/"0" recording state. It is "retained": the broker keeps
-//                     the last value and delivers it as soon as the ESP8266 connects
+// Topicos MQTT:
+// - topic_telemetry : ESP8266 -> Node-RED, fluxo JSON de telemetria a 5 Hz
+// - topic_debug     : ESP8266 -> Node-RED, estado ONLINE/OFFLINE e diagnostico a cada 10 s
+// - topic_rec_status: Node-RED -> ESP8266, estado de gravacao "1"/"0". E "retained": o broker guarda
+//                     o ultimo valor e envia-o assim que o ESP8266 se liga
 const char* topic_telemetry  = "isep/labsis/telemetry_01";
 const char* topic_debug      = "isep/labsis/debug_01";
 const char* topic_rec_status = "isep/labsis/rec_status";
 
 // =====================================================================
-// 1. I2C OLED DISPLAY CONFIGURATION (128x64 DUAL-COLOR YELLOW / BLUE)
+// 1. CONFIGURACAO DO ECRA OLED I2C (128x64 BICOLOR AMARELO / AZUL)
 // =====================================================================
-// Hardware split on dual-color SSD1306 modules:
-// - Top 16 px (Y = 0..15)  : Yellow band (Wi-Fi, RSSI, MQTT status, Battery)
-// - Bottom 48 px (Y = 16..63): Blue band (GPS fix, REC ON/OFF, Temp, Speed)
+// Divisao fisica nos modulos SSD1306 bicolores:
+// - 16 px superiores (Y = 0..15) : faixa amarela (Wi-Fi, RSSI, estado MQTT, bateria)
+// - 48 px inferiores (Y = 16..63): faixa azul (sinal GPS, REC ON/OFF, temperatura, velocidade)
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 64
-#define OLED_RESET -1       // The module has no separate reset pin
-#define SCREEN_ADDRESS 0x3C // I2C address
+#define OLED_RESET -1       // O modulo nao tem pino de reset separado
+#define SCREEN_ADDRESS 0x3C // Endereco I2C
 
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
-bool oled_ok = false; // Stays false if the display does not answer; everything else still works
+bool oled_ok = false; // Fica false se o ecra nao responder; o resto do programa continua a funcionar
 
-// Live telemetry state displayed on the OLED (updated from UART JSON & MQTT)
-char current_gps_status = 'V';       // 'A' = Valid GPS Fix, 'V' = Searching
-char current_temp_str[10]  = "--.-"; // Latest temperature measured by the Nano board (C)
-char current_speed_str[10] = "--.-"; // Latest vehicle speed string (km/h), "--.-" = unknown
-uint8_t current_battery    = 100;    // Battery percentage (25, 50, 75, 100)
-bool current_rec_active    = false;  // True when Node-RED confirms REC ON
+// Estado da telemetria mostrado no OLED (atualizado a partir do JSON UART e do MQTT)
+char current_gps_status = 'V';       // 'A' = Fix GPS valido, 'V' = A procurar
+char current_temp_str[10]  = "--.-"; // Ultima temperatura medida pela placa (C)
+char current_speed_str[10] = "--.-"; // Ultima velocidade do veiculo (km/h), "--.-" = desconhecida
+uint8_t current_battery    = 100;    // Nivel da bateria em percentagem (25, 50, 75, 100)
+bool current_rec_active    = false;  // True quando o Node-RED confirma REC ON
 
-// "NO DATA" on the OLED when the Nano stops sending lines. 3 s is well above the 1.1 s pause
-// the Nano (version 12 or later) makes while it recovers the GPS.
+// Mostra "NO DATA" no OLED se o ATmega328P deixar de enviar linhas. 3 s da folga confortavel
+// acima de qualquer pausa de arranque ou recuperacao.
 const uint32_t NANO_TIMEOUT_MS = 3000;
-uint32_t last_line_ms = 0;  // millis() of the last valid JSON line
-bool nano_data_ok = false;  // False at boot and after NANO_TIMEOUT_MS without lines
+uint32_t last_line_ms = 0;  // millis() da ultima linha JSON valida
+bool nano_data_ok = false;  // False no arranque e apos NANO_TIMEOUT_MS sem linhas
 
 // =====================================================================
-// 2. EEPROM PERSISTENCE, OTA SERVER & NON-BLOCKING COMMUNICATION STATE
+// 2. PERSISTENCIA EEPROM, SERVIDOR OTA E ESTADO DA COMUNICACAO
 // =====================================================================
-#define EEPROM_SIZE 64          // Bytes reserved; Settings uses 48
-#define EEPROM_MAGIC 0x4C414256 // "LABV": if this value is not found, the EEPROM was never written by us
+#define EEPROM_SIZE 64          // Bytes reservados; a estrutura Settings ocupa 48
+#define EEPROM_MAGIC 0x4C414256 // "LABV": se nao existir, a EEPROM ainda nao foi escrita por nos
 
-// Settings kept in EEPROM. The Wi-Fi name and password are not here: the ESP8266 stores them itself.
+// Definicoes guardadas em EEPROM. O nome e a palavra-passe do Wi-Fi sao geridos pelo proprio ESP8266.
 struct Settings {
   uint32_t magic;
   char mqtt_server[40];
@@ -99,49 +99,49 @@ struct Settings {
 };
 
 Settings config;
-bool shouldSaveConfig = false; // Set by WiFiManager callback when user clicks Save
+bool shouldSaveConfig = false; // Ativado pelo callback do WiFiManager quando se carrega em Save
 
-WiFiClient espClient;           // TCP connection...
-PubSubClient client(espClient); // ...and the MQTT client that uses it
+WiFiClient espClient;           // Ligacao TCP...
+PubSubClient client(espClient); // ...e o cliente MQTT que a utiliza
 
-// Built-in port-80 Web Server + HTTP Firmware Updater (/update)
-// Note: Stopped automatically before WiFiManager starts its port-80 Captive Portal
+// Servidor web interno na porta 80 + atualizacao de firmware por HTTP (/update)
+// Nota: e parado automaticamente antes de o WiFiManager abrir o portal na porta 80
 ESP8266WebServer otaServer(80);
 ESP8266HTTPUpdateServer httpUpdater;
 
-// Non-blocking UART RX line buffer (512B handles 5 Hz JSON frames without heap alloc)
+// Buffer nao-bloqueante de rececao UART (512 B suportam tramas JSON a 5 Hz sem alocacao dinamica)
 char rx_buffer[512];
-uint16_t rx_index = 0; // Characters of the current line received so far
+uint16_t rx_index = 0; // Caracteres da linha atual ja recebidos
 
-// Runtime telemetry diagnostics & non-blocking timers
-// (times come from millis(); subtracting two of them stays correct when millis() wraps after 49 days)
-uint32_t total_lines_received = 0; // Valid lines since boot
-uint32_t last_heartbeat = 0;       // Time of the last diagnostic message
-uint32_t last_mqtt_retry = 0;      // Time of the last MQTT connection attempt
-uint8_t mqtt_fail_count = 0;       // Failed attempts in a row, shown on the OLED as M:E#
+// Contadores de diagnostico e temporizadores nao-bloqueantes
+// (os tempos vem de millis(); a diferenca mantem-se valida quando millis() da a volta aos 49 dias)
+uint32_t total_lines_received = 0; // Linhas validas recebidas desde o arranque
+uint32_t last_heartbeat = 0;       // Instante da ultima mensagem de diagnostico
+uint32_t last_mqtt_retry = 0;      // Instante da ultima tentativa de ligacao MQTT
+uint8_t mqtt_fail_count = 0;       // Falhas consecutivas, mostradas no OLED como M:E#
 
-// OTA runtime flags
-bool ota_in_progress = false;      // An upload from PlatformIO is running: everything else stops
-bool ota_services_started = false; // The web server and mDNS are running
+// Flags de execucao OTA
+bool ota_in_progress = false;      // Envio via PlatformIO a decorrer: pausa as restantes tarefas
+bool ota_services_started = false; // Servidor web e mDNS ativos
 
-// Timings:
-// 30 MQTT failures in a row, at least 2s apart, give one minute or more to start the broker or to
-// upload firmware before the setup portal opens
+// Temporizacoes:
+// 30 falhas MQTT seguidas, espacadas de pelo menos 2 s, dao cerca de 1 minuto para iniciar o broker
+// ou enviar firmware antes de abrir o portal de configuracao
 const uint8_t MAX_MQTT_FAILS       = 30;
-const uint32_t MQTT_RETRY_INTERVAL = 2000;  // 2s between MQTT connection attempts
-const uint32_t HEARTBEAT_INTERVAL  = 10000; // 10s MQTT debug heartbeat interval
-const uint32_t IP_SPLASH_MS        = 2500;  // 2.5s OLED splash showing IP/mDNS after Wi-Fi link
+const uint32_t MQTT_RETRY_INTERVAL = 2000;  // 2 s entre tentativas de ligacao MQTT
+const uint32_t HEARTBEAT_INTERVAL  = 10000; // Intervalo de 10 s entre mensagens de diagnostico
+const uint32_t IP_SPLASH_MS        = 2500;  // 2,5 s de ecra inicial com IP/mDNS apos ligar ao Wi-Fi
 
-// Forward declarations for clean C++/Arduino compilation order
+// Declaracoes previas para manter a ordem de compilacao C++/Arduino
 void stopOtaServices();
 void startOtaServices();
 void updateTelemetryOLED();
 
 // =====================================================================
-// 3. OLED RENDERING HELPERS & ZERO-HEAP UART JSON PARSER
+// 3. AUXILIARES DO ECRA OLED E PARSER JSON UART (SEM ALOCACAO DINAMICA)
 // =====================================================================
 
-// Boot screen shown while attempting initial Wi-Fi STA connection
+// Ecra mostrado durante a tentativa inicial de ligacao ao Wi-Fi
 void showBootConnecting() {
   if (!oled_ok) return;
   display.clearDisplay();
@@ -152,7 +152,7 @@ void showBootConnecting() {
   display.display();
 }
 
-// Captive Portal screen shown when Wi-Fi/MQTT fails and AP setup mode opens
+// Ecra do portal cativo mostrado quando o Wi-Fi/MQTT falha e abre o modo AP
 void showPortalScreen() {
   if (!oled_ok) return;
   display.clearDisplay();
@@ -168,19 +168,19 @@ void showPortalScreen() {
   display.display();
 }
 
-// Post-connection splash screen (2.5s) displaying IP & mDNS host for wireless OTA
+// Ecra temporario (2,5 s) apos ligar ao Wi-Fi com o IP e hostname mDNS para OTA
 void showOtaReadyScreen() {
   if (!oled_ok) return;
   display.clearDisplay();
   display.setTextSize(1);
   display.setTextColor(SSD1306_WHITE);
 
-  // Yellow top band (Y = 0..15)
+  // Faixa superior amarela (Y = 0..15)
   display.setCursor(0, 4);
   display.print(F("WiFi Connected"));
   display.drawLine(0, 15, 128, 15, SSD1306_WHITE);
 
-  // Blue bottom band (Y = 16..63): IP, mDNS hostname, and Web OTA route
+  // Faixa inferior azul (Y = 16..63): IP, nome mDNS e rota Web OTA
   display.setCursor(0, 22);
   display.print(F("IP: "));
   display.print(WiFi.localIP().toString());
@@ -192,7 +192,7 @@ void showOtaReadyScreen() {
   display.display();
 }
 
-// Dedicated full-screen OTA progress bar shown during wireless flash upload
+// Barra de progresso em ecra inteiro durante a atualizacao sem fios (OTA)
 void showOtaProgressScreen(uint8_t pct) {
   if (!oled_ok) return;
   if (pct > 100) pct = 100;
@@ -201,12 +201,12 @@ void showOtaProgressScreen(uint8_t pct) {
   display.setTextSize(1);
   display.setTextColor(SSD1306_WHITE);
 
-  // Yellow top band
+  // Faixa superior amarela
   display.setCursor(6, 4);
   display.print(F("OTA FIRMWARE UPDATE"));
   display.drawLine(0, 15, 128, 15, SSD1306_WHITE);
 
-  // Blue bottom band: percentage label + 120x12 px bordered progress bar
+  // Faixa inferior azul: percentagem + barra de progresso de 120x12 px
   display.setCursor(26, 25);
   display.print(F("Progress: "));
   display.print(pct);
@@ -220,7 +220,7 @@ void showOtaProgressScreen(uint8_t pct) {
   display.display();
 }
 
-// Two-line status screen used on OTA completion or OTA error
+// Ecra de duas linhas usado no fim da atualizacao OTA ou em caso de erro
 void showOtaMessageScreen(const __FlashStringHelper* line1, const __FlashStringHelper* line2) {
   if (!oled_ok) return;
   display.clearDisplay();
@@ -236,9 +236,9 @@ void showOtaMessageScreen(const __FlashStringHelper* line1, const __FlashStringH
   display.display();
 }
 
-// Draws 4 Wi-Fi signal bars in the yellow header (X: 57..67, Y: 3..12).
-// RSSI is the received power in dBm: always negative, and closer to 0 is stronger.
-// A bar that is not reached is drawn as a single dot.
+// Desenha 4 barras de sinal Wi-Fi na faixa amarela (X: 57..67, Y: 3..12).
+// O RSSI e a potencia recebida em dBm: sempre negativo e mais proximo de 0 significa melhor sinal.
+// Cada barra nao atingida e desenhada apenas como um ponto.
 void drawRSSIBars(int32_t rssi) {
   uint8_t bars = 0;
   if (rssi >= -60)      bars = 4;
@@ -247,9 +247,9 @@ void drawRSSIBars(int32_t rssi) {
   else if (rssi > -100) bars = 1;
 
   for (uint8_t b = 0; b < 4; b++) {
-    uint8_t bar_h = (b + 1) * 2 + 2; // Bar heights: 4, 6, 8, 10 px
-    uint8_t x = 57 + (b * 3);        // 2 px wide + 1 px spacing
-    uint8_t y = 13 - bar_h;          // Bottom-aligned at Y = 13
+    uint8_t bar_h = (b + 1) * 2 + 2; // Alturas das barras: 4, 6, 8, 10 px
+    uint8_t x = 57 + (b * 3);        // 2 px de largura + 1 px de espaco
+    uint8_t y = 13 - bar_h;          // Alinhadas pela base em Y = 13
 
     if (b < bars) {
       display.fillRect(x, y, 2, bar_h, SSD1306_WHITE);
@@ -259,11 +259,11 @@ void drawRSSIBars(int32_t rssi) {
   }
 }
 
-// Draws horizontal battery gauge in top-right yellow header (X: 104..126, Y: 3..12)
-// The Nano only sends 25, 50, 75 or 100. Mapping: 1 bar <= 25%, 2 bars <= 50%, 3 bars <= 75%, 4 bars <= 100%
+// Desenha o icone horizontal da bateria no canto superior direito (X: 104..126, Y: 3..12).
+// O ATmega328P envia 25, 50, 75 ou 100: 1 barra <= 25%, 2 <= 50%, 3 <= 75%, 4 <= 100%.
 void drawBatteryIcon(uint8_t bat_pct) {
-  display.drawRect(104, 3, 20, 10, SSD1306_WHITE);     // Main battery outline
-  display.fillRect(124, 6, 2, 4, SSD1306_WHITE);       // Positive terminal tip
+  display.drawRect(104, 3, 20, 10, SSD1306_WHITE);     // Contorno principal da bateria
+  display.fillRect(124, 6, 2, 4, SSD1306_WHITE);       // Polo positivo
 
   uint8_t portions = 0;
   if (bat_pct == 0)         portions = 0;
@@ -272,35 +272,35 @@ void drawBatteryIcon(uint8_t bat_pct) {
   else if (bat_pct <= 75)   portions = 3;
   else                      portions = 4;
 
-  // Four 3x6 px segments spaced by 1 px (X = 106, 110, 114, 118)
+  // Quatro segmentos de 3x6 px espacados de 1 px (X = 106, 110, 114, 118)
   for (uint8_t i = 0; i < portions; i++) {
     display.fillRect(106 + (i * 4), 5, 3, 6, SSD1306_WHITE);
   }
 }
 
-// Renders main 5 Hz telemetry screen:
-// - Yellow Band (Y: 0..15): Wi-Fi status + RSSI bars + MQTT badge (M:OK/M:E#) + Battery icon
-// - Blue Band   (Y: 16..63): GPS fix + REC ON/OFF badge + Temp + Speed
-// The drawing functions only change a copy of the screen in RAM; display.display() sends it to the OLED.
+// Atualiza o ecra principal de telemetria a 5 Hz:
+// - Faixa amarela (Y: 0..15): estado Wi-Fi + barras RSSI + estado MQTT (M:OK/M:E#) + bateria
+// - Faixa azul    (Y: 16..63): sinal GPS + estado REC ON/OFF + temperatura + velocidade
+// As funcoes graficas escrevem em RAM; display.display() envia a imagem completa para o OLED.
 void updateTelemetryOLED() {
-  if (!oled_ok || ota_in_progress) return; // During an upload the screen shows the progress bar
+  if (!oled_ok || ota_in_progress) return; // Durante um envio OTA mostra apenas a barra de progresso
   display.clearDisplay();
 
-  // --- 1. YELLOW TOP STATUS BAR (0..15 px) ---
+  // --- 1. BARRA SUPERIOR AMARELA DE ESTADO (0..15 px) ---
   display.setTextSize(1);
   display.setTextColor(SSD1306_WHITE);
   display.setCursor(0, 4);
 
   if (WiFi.status() == WL_CONNECTED) {
-    display.print(F("WiFi:Conn")); // 9 chars (54 px -> X: 0..53)
-    drawRSSIBars(WiFi.RSSI());     // Signal bars (X: 57..67)
+    display.print(F("WiFi:Conn")); // 9 caracteres (54 px -> X: 0..53)
+    drawRSSIBars(WiFi.RSSI());     // Barras de sinal (X: 57..67)
 
-    // MQTT broker status badge (X: 71..101, safely left of Battery at X: 104)
+    // Indicador do estado MQTT (X: 71..101, a esquerda da bateria em X: 104)
     if (client.connected()) {
       display.setCursor(74, 4);
       display.print(F("M:OK"));
     } else {
-      // Inverted warning box widens slightly when mqtt_fail_count >= 10 (2 digits)
+      // Caixa invertida alarga ligeiramente quando mqtt_fail_count >= 10 (2 digitos)
       uint8_t box_x = (mqtt_fail_count >= 10) ? 71 : 72;
       uint8_t box_w = (mqtt_fail_count >= 10) ? 31 : 27;
       display.fillRect(box_x, 2, box_w, 11, SSD1306_WHITE);
@@ -314,14 +314,14 @@ void updateTelemetryOLED() {
     display.print(F("WiFi:Wait"));
   }
 
-  drawBatteryIcon(current_battery); // Top-right battery icon (X: 104..126)
-  display.drawLine(0, 15, 128, 15, SSD1306_WHITE); // Yellow/Blue divider line
+  drawBatteryIcon(current_battery); // Icone da bateria no canto superior direito (X: 104..126)
+  display.drawLine(0, 15, 128, 15, SSD1306_WHITE); // Linha divisoria amarelo/azul
 
-  // --- 2. BLUE TELEMETRY AREA (16..63 px) ---
+  // --- 2. AREA AZUL DE TELEMETRIA (16..63 px) ---
   display.setTextSize(1);
   display.setTextColor(SSD1306_WHITE);
 
-  // Line 1 (Y = 22): GPS Fix on left (X: 0..77) + REC ON/OFF on right (X: 84..125)
+  // Linha 1 (Y = 22): estado GPS a esquerda (X: 0..77) + REC ON/OFF a direita (X: 84..125)
   display.setCursor(0, 22);
   if (!nano_data_ok) {
     display.print(F("NO DATA"));
@@ -331,7 +331,7 @@ void updateTelemetryOLED() {
     display.print(F("Searching GPS"));
   }
 
-  // Recording state confirmed by Node-RED (not just the button): black text on a filled box when ON
+  // Estado da gravacao confirmado pelo Node-RED (nao apenas pelo botao): texto preto em caixa cheia quando ON
   if (current_rec_active) {
     display.fillRect(84, 20, 42, 11, SSD1306_WHITE);
     display.setTextColor(SSD1306_BLACK, SSD1306_WHITE);
@@ -343,16 +343,16 @@ void updateTelemetryOLED() {
     display.print(F("REC OFF"));
   }
 
-  // Line 2 (Y = 36): Temperature in degrees Celsius
+  // Linha 2 (Y = 36): temperatura em graus Celsius
   display.setCursor(0, 36);
   display.print(F("Temp : "));
   display.print(nano_data_ok ? current_temp_str : "--.-");
   display.print(F(" "));
   display.cp437(true);
-  display.write(248); // CP437 degree symbol
+  display.write(248); // Simbolo de grau na tabela CP437
   display.print(F("C"));
 
-  // Line 3 (Y = 50): Vehicle speed in km/h
+  // Linha 3 (Y = 50): velocidade do veiculo em km/h
   display.setCursor(0, 50);
   display.print(F("Speed: "));
   display.print(nano_data_ok ? current_speed_str : "--.-");
@@ -361,21 +361,21 @@ void updateTelemetryOLED() {
   display.display();
 }
 
-// Reads "status", "temp", "speed" and "battery_life" directly out of the JSON line.
-// Only four fields are needed, so searching for their names is enough and avoids a JSON library.
-// It also creates no String objects: allocating memory 5 times per second would fragment the small heap.
-// A field that is missing keeps its previous value.
+// Le "status", "temp", "speed" e "battery_life" diretamente da linha JSON.
+// Como so sao necessarios quatro campos, procurar pelo nome evita usar uma biblioteca JSON
+// e evita criar objetos String (alocar memoria 5 vezes por segundo fragmentaria o heap).
+// Se um campo faltar, mantem-se o valor anterior.
 void parseFieldsForOLED(const char* json) {
-  // 1. Extract "status":"X"
+  // 1. Extrair "status":"X"
   const char* p_status = strstr(json, "\"status\":\"");
   if (p_status != nullptr) {
-    current_gps_status = p_status[10]; // First character after "status":" (10 characters)
+    current_gps_status = p_status[10]; // Primeiro caracter apos "status":" (10 caracteres)
   }
 
-  // 2. Extract "temp":XX.X
+  // 2. Extrair "temp":XX.X
   const char* p_temp = strstr(json, "\"temp\":");
   if (p_temp != nullptr) {
-    p_temp += 7; // Skip "temp":
+    p_temp += 7; // Salta "temp":
     uint8_t i = 0;
     while (*p_temp != '\0' && *p_temp != ',' && *p_temp != '}' && *p_temp != ' ' && i < (sizeof(current_temp_str) - 1)) {
       current_temp_str[i++] = *p_temp++;
@@ -383,24 +383,24 @@ void parseFieldsForOLED(const char* json) {
     current_temp_str[i] = '\0';
   }
 
-  // 3. Extract "speed":"XX.X"
+  // 3. Extrair "speed":"XX.X"
   const char* p_speed = strstr(json, "\"speed\":\"");
   if (p_speed != nullptr) {
-    p_speed += 9; // Skip "speed":" including the opening quote
+    p_speed += 9; // Salta "speed":" incluindo a aspa de abertura
     uint8_t i = 0;
     while (*p_speed != '\0' && *p_speed != '\"' && *p_speed != ',' && i < (sizeof(current_speed_str) - 1)) {
       current_speed_str[i++] = *p_speed++;
     }
     current_speed_str[i] = '\0';
     if (i == 0) {
-      strcpy(current_speed_str, "--.-"); // Empty speed: the Nano has no GPS fix
+      strcpy(current_speed_str, "--.-"); // Velocidade vazia: sem fix GPS valido
     }
   }
 
-  // 4. Extract "battery_life":XX
+  // 4. Extrair "battery_life":XX
   const char* p_bat = strstr(json, "\"battery_life\":");
   if (p_bat != nullptr) {
-    p_bat += 15; // Skip "battery_life":
+    p_bat += 15; // Salta "battery_life":
     int val = atoi(p_bat);
     if (val >= 0 && val <= 100) {
       current_battery = (uint8_t)val;
@@ -409,15 +409,15 @@ void parseFieldsForOLED(const char* json) {
 }
 
 // =====================================================================
-// 4. MQTT CALLBACK (NODE-RED -> ESP8266 RECORDING STATE)
+// 4. CALLBACK MQTT (NODE-RED -> ESP8266, ESTADO DA GRAVACAO)
 // =====================================================================
 
-// Triggered whenever Node-RED publishes to subscribed topics (isep/labsis/rec_status).
-// The trip can be started with the button on the Nano or on the dashboard, and Node-RED decides.
-// Showing its answer, instead of the button, means "REC ON" only appears if it is really recording.
+// Executado quando o Node-RED publica nos topicos subscritos (isep/labsis/rec_status).
+// A viagem pode ser iniciada pelo botao na placa ou pelo painel, e o Node-RED confirma o estado.
+// Mostrar a resposta do servidor garante que "REC ON" so aparece quando esta mesmo a gravar.
 void mqttCallback(char* topic, byte* payload, unsigned int length) {
   if (strcmp(topic, topic_rec_status) == 0 && length > 0) {
-    bool next_rec = (payload[0] == '1'); // The payload is not '\0'-terminated, so read one byte only
+    bool next_rec = (payload[0] == '1'); // O payload nao termina em '\0', le apenas o primeiro byte
     if (next_rec != current_rec_active) {
       current_rec_active = next_rec;
       updateTelemetryOLED();
@@ -426,15 +426,15 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
 }
 
 // =====================================================================
-// 5. WIRELESS OTA SERVICES (ArduinoOTA + HTTP /update + mDNS)
+// 5. SERVICOS OTA SEM FIOS (ArduinoOTA + HTTP /update + mDNS)
 // =====================================================================
-// Two ways to upload firmware, both with a password and only from the same network:
-//   - PlatformIO:  pio run -e ota -t upload   (shows the progress bar on the OLED)
-//   - Browser:     http://<IP>/update         (works without PlatformIO; no progress bar)
-// The new program is written next to the running one and only replaces it, at the next restart,
-// if the whole file arrived. A failed upload leaves the old firmware working.
+// Duas formas de atualizar o firmware, ambas com palavra-passe e apenas na mesma rede local:
+//   - PlatformIO:  pio run -e ota -t upload   (mostra barra de progresso no OLED)
+//   - Navegador:   http://<IP>/update         (dispensa PlatformIO; sem barra de progresso)
+// O novo programa e gravado ao lado do atual e so o substitui no reinicio seguinte se chegar completo.
+// Uma falha mantem o firmware anterior operacional.
 
-// Stops port-80 Web OTA and mDNS cleanly so WiFiManager Captive Portal can bind port 80 safely.
+// Para o servidor Web OTA e o mDNS na porta 80 para o portal do WiFiManager poder usa-la.
 void stopOtaServices() {
   if (ota_services_started) {
     otaServer.stop();
@@ -443,7 +443,7 @@ void stopOtaServices() {
   }
 }
 
-// Serves a lightweight status landing page at http://<IP>/ with a direct link to /update
+// Serve uma pagina leve de estado em http://<IP>/ com ligacao direta para /update
 void handleRootHttp() {
   String html = F("<!DOCTYPE html><html><head><meta charset='utf-8'>"
                   "<meta name='viewport' content='width=device-width,initial-scale=1'>"
@@ -466,19 +466,19 @@ void handleRootHttp() {
   otaServer.send(200, "text/html", html);
 }
 
-// Initializes ArduinoOTA (PlatformIO espota), HTTP /update fallback, and mDNS,
-// then displays the IP/hostname splash for 2.5s while already servicing OTA requests.
+// Inicializa ArduinoOTA (espota), rota HTTP /update e mDNS,
+// e mostra o ecra com IP/hostname durante 2,5 s ja pronto a aceitar pedidos OTA.
 void startOtaServices() {
   static uint8_t last_ota_pct = 255;
 
-  // What to do when an upload starts, advances, ends or fails
+  // Configuracao dos eventos de inicio, progresso, fim e erro OTA
   ArduinoOTA.setHostname(OTA_HOSTNAME);
   ArduinoOTA.setPassword(OTA_PASSWORD);
 
   ArduinoOTA.onStart([]() {
     ota_in_progress = true;
     last_ota_pct = 255;
-    // Free sockets/buffers so wireless flash write has maximum stability
+    // Liberta sockets/buffers para maximizar a estabilidade da escrita em Flash
     if (client.connected()) {
       client.disconnect();
     }
@@ -488,20 +488,20 @@ void startOtaServices() {
 
   ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
     uint8_t pct = (total > 0) ? (uint8_t)((progress * 100U) / total) : 0;
-    // Redraw OLED only every 5% (and at 100%) to keep I2C from slowing down flash writes
+    // Redesenha o OLED apenas de 5% em 5% (e aos 100%) para o I2C nao atrasar a escrita em Flash
     if (last_ota_pct == 255 || pct == 100 || (pct >= last_ota_pct + 5)) {
       last_ota_pct = pct;
       showOtaProgressScreen(pct);
     }
   });
 
-  // The library restarts the ESP8266 after this function
+  // A biblioteca reinicia automaticamente o ESP8266 apos esta funcao
   ArduinoOTA.onEnd([]() {
     showOtaMessageScreen(F("OTA Complete!"), F("Rebooting ESP..."));
     delay(500);
   });
 
-  // Show the error for 1.5s and go back to normal operation with the current firmware
+  // Mostra o erro durante 1,5 s e regressa ao funcionamento normal com o firmware atual
   ArduinoOTA.onError([](ota_error_t error) {
     ota_in_progress = false;
     (void)error;
@@ -513,7 +513,7 @@ void startOtaServices() {
 
   ArduinoOTA.begin();
 
-  // Register HTTP "/" status page and password-protected "/update" upload form
+  // Regista a pagina de estado "/" e o formulario protegido "/update"
   otaServer.on("/", HTTP_GET, handleRootHttp);
   httpUpdater.setup(&otaServer, "/update", OTA_USER, OTA_PASSWORD);
   otaServer.begin();
@@ -524,7 +524,7 @@ void startOtaServices() {
 
   ota_services_started = true;
 
-  // Show IP & esp-telemetry.local for 2.5s while remaining responsive to OTA
+  // Mostra IP e esp-telemetry.local durante 2,5 s mantendo o OTA recetivo
   showOtaReadyScreen();
   uint32_t splash_start = millis();
   while ((millis() - splash_start) < IP_SPLASH_MS) {
@@ -538,22 +538,22 @@ void startOtaServices() {
 }
 
 // =====================================================================
-// 6. EEPROM PERSISTENCE & WI-FI PROVISIONING PORTAL
+// 6. PERSISTENCIA EEPROM E PORTAL DE CONFIGURACAO WI-FI
 // =====================================================================
 
-// Called by WiFiManager when the user clicks Save in the portal
+// Chamado pelo WiFiManager quando o utilizador carrega em Save no portal
 void saveConfigCallback() {
   shouldSaveConfig = true;
 }
 
-// Writes the settings to EEPROM; commit() is what really saves them to Flash
+// Escreve as definicoes na EEPROM; commit() grava efetivamente em Flash
 void saveSettings() {
   config.magic = EEPROM_MAGIC;
   EEPROM.put(0, config);
   EEPROM.commit();
 }
 
-// Restores the default MQTT broker written at the top of this file
+// Repoe o endereco do broker MQTT por omissao definido no topo do ficheiro
 void resetToDefaultSettings() {
   config.magic = EEPROM_MAGIC;
   strncpy(config.mqtt_server, DEFAULT_MQTT_SERVER, sizeof(config.mqtt_server) - 1);
@@ -562,7 +562,7 @@ void resetToDefaultSettings() {
   saveSettings();
 }
 
-// Reads the settings at boot, or creates them the first time
+// Le as definicoes no arranque, ou inicializa-as na primeira utilizacao
 void loadSettings() {
   EEPROM.begin(EEPROM_SIZE);
   Settings temp;
@@ -571,13 +571,13 @@ void loadSettings() {
   if (temp.magic == EEPROM_MAGIC) {
     config = temp;
   } else {
-    // First boot after flash erase: write hardcoded hotspot & broker defaults to EEPROM
+    // Primeiro arranque apos limpar a Flash: grava as definicoes por omissao em EEPROM
     resetToDefaultSettings();
   }
 }
 
-// Waits for the Wi-Fi connection; returns false if it takes longer than timeout_ms.
-// delay() also lets the Wi-Fi code of the ESP8266 run, so this wait does not trigger the watchdog.
+// Aguarda a ligacao Wi-Fi; devolve false se exceder timeout_ms.
+// delay() cede tempo a pilha Wi-Fi do ESP8266, evitando disparos do watchdog.
 bool waitForWiFi(uint32_t timeout_ms) {
   uint32_t start = millis();
   while (WiFi.status() != WL_CONNECTED && (millis() - start) < timeout_ms) {
@@ -586,26 +586,26 @@ bool waitForWiFi(uint32_t timeout_ms) {
   return (WiFi.status() == WL_CONNECTED);
 }
 
-// Connects using stored Flash Wi-Fi (or defaults) with 20s timeout; falls back to
-// WiFiManager Captive Portal ("ESP-Telemetry-Setup") if Wi-Fi fails or forcePortal == true.
-// In the portal the ESP8266 is its own Wi-Fi network: connect a phone to it and a page opens to choose
-// the network and the broker, without a computer. While it is open (up to 3 min) no data is forwarded.
+// Liga usando o Wi-Fi guardado em Flash (ou valores por omissao) com timeout de 20 s; abre o
+// portal cativo ("ESP-Telemetry-Setup") se falhar ou se forcePortal == true.
+// No portal, o ESP8266 cria a sua propria rede Wi-Fi para configurar rede e broker pelo telemovel
+// sem computador. Enquanto esta aberto (ate 3 min), nao encaminha telemetria.
 void startWiFiManagerPortal(bool forcePortal) {
   WiFi.mode(WIFI_STA);
-  WiFi.persistent(true); // Persist Wi-Fi credentials across reboots
+  WiFi.persistent(true); // Mantem as credenciais Wi-Fi apos reinicios
   WiFi.hostname(OTA_HOSTNAME);
 
   if (!forcePortal) {
     showBootConnecting();
 
     if (WiFi.SSID().length() > 0) {
-      WiFi.begin(); // Reconnect with stored credentials
+      WiFi.begin(); // Liga com as credenciais guardadas
       if (waitForWiFi(20000)) {
         client.setServer(config.mqtt_server, config.mqtt_port);
         return;
       }
     } else {
-      // Blank Flash: try hardcoded hotspot credentials for 20s
+      // Flash vazia: tenta as credenciais por omissao durante 20 s
       WiFi.begin(DEFAULT_SSID, DEFAULT_PASSWORD);
       if (waitForWiFi(20000)) {
         client.setServer(config.mqtt_server, config.mqtt_port);
@@ -614,21 +614,21 @@ void startWiFiManagerPortal(bool forcePortal) {
     }
   }
 
-  // Two servers cannot share port 80:
-  // Stop port-80 Web OTA before WiFiManager binds port 80 for Captive Portal
+  // Dois servidores nao podem partilhar a porta 80:
+  // para o Web OTA antes de o WiFiManager abrir o portal cativo
   stopOtaServices();
   showPortalScreen();
 
   WiFiManager wm;
-  wm.setDebugOutput(false); // Prevent Serial debug output from corrupting Nano UART link
+  wm.setDebugOutput(false); // Evita mensagens de depuracao na UART ligada ao ATmega328P
   wm.setSaveConfigCallback(saveConfigCallback);
-  wm.setConfigPortalTimeout(180); // Close after 3 min, so the ESP8266 tries again by itself
-  wm.setBreakAfterConfig(true); // Allow clicking Save with empty SSID/Pass for default reset
+  wm.setConfigPortalTimeout(180); // Fecha ao fim de 3 min para tentar ligar novamente sozinho
+  wm.setBreakAfterConfig(true); // Permite gravar com SSID/Password vazios para repor omissao
 
   char port_str[6];
   snprintf(port_str, sizeof(port_str), "%u", config.mqtt_port);
 
-  // Extra fields of the setup page: broker address, port and "return to default"
+  // Campos extra do portal: endereco do broker, porta e reposicao das definicoes por omissao
   WiFiManagerParameter custom_mqtt_server("server", "MQTT Broker IP", config.mqtt_server, 40);
   WiFiManagerParameter custom_mqtt_port("port", "MQTT Port", port_str, 6);
   WiFiManagerParameter custom_reset_default(
@@ -649,12 +649,12 @@ void startWiFiManagerPortal(bool forcePortal) {
   wm.addParameter(&custom_reset_default);
   wm.addParameter(&custom_hint);
 
-  // Blocks here until the user clicks Save or the 3 minutes end
+  // Bloqueia aqui ate o utilizador guardar ou terminarem os 3 minutos
   shouldSaveConfig = false;
   wm.startConfigPortal("ESP-Telemetry-Setup");
 
   if (shouldSaveConfig) {
-    // Checkbox marked: go back to the default network and broker, then restart
+    // Caixa marcada: repoe a rede e o broker por omissao e reinicia
     if (strncmp(custom_reset_default.getValue(), "1", 1) == 0) {
       resetToDefaultSettings();
       WiFi.mode(WIFI_STA);
@@ -663,7 +663,7 @@ void startWiFiManagerPortal(bool forcePortal) {
       delay(500);
       ESP.restart();
     } else {
-      // Otherwise save the broker typed by the user; an invalid port becomes the default one
+      // Caso contrario guarda o broker indicado; se a porta for invalida usa a de omissao
       strncpy(config.mqtt_server, custom_mqtt_server.getValue(), sizeof(config.mqtt_server) - 1);
       config.mqtt_server[sizeof(config.mqtt_server) - 1] = '\0';
 
@@ -673,87 +673,87 @@ void startWiFiManagerPortal(bool forcePortal) {
     }
   }
 
-  // Still no Wi-Fi: restart and try the whole sequence again
+  // Sem Wi-Fi apos sair do portal: reinicia para repetir a sequencia
   if (WiFi.status() != WL_CONNECTED) {
     ESP.restart();
   }
 
   client.setServer(config.mqtt_server, config.mqtt_port);
 
-  // Flush any partial UART frames accumulated while the portal blocked
+  // Descarta tramas UART parciais acumuladas enquanto o portal esteve bloqueado
   while (Serial.available()) {
     Serial.read();
   }
   rx_index = 0;
-  last_line_ms = millis(); // Lines dropped here do not count as a silent Nano
+  last_line_ms = millis(); // As linhas descartadas aqui nao contam como ausencia da placa
 }
 
 // =====================================================================
-// 7. MQTT CONNECTION MANAGER (RECONNECTS WITHOUT STOPPING THE OTA SERVICES)
+// 7. GESTOR DE LIGACAO MQTT (RECONETA SEM PARAR OS SERVICOS OTA)
 // =====================================================================
 
-// Call once per loop pass. If the broker is offline it makes one attempt every 2s and returns in between,
-// so ArduinoOTA and /update stay reachable. A single attempt can still take a few seconds when the
-// broker's computer does not answer at all; lines that do not fit the serial buffer are lost meanwhile.
-// Returns true when MQTT is connected and ready to publish/subscribe.
+// Chamar uma vez por volta do loop(). Se o broker estiver offline, tenta uma vez a cada 2 s e
+// devolve o controlo nos intervalos para manter ArduinoOTA e /update acessiveis. Uma tentativa pode
+// demorar alguns segundos se o servidor nao responder; as linhas que nao caibam no buffer perdem-se.
+// Devolve true quando o MQTT esta ligado e pronto a publicar/subscrever.
 bool handleMqttConnection() {
-  // 1. Recover Wi-Fi first if the wireless link dropped (blocks up to 20s, then opens the portal)
+  // 1. Recupera primeiro o Wi-Fi se a ligacao caiu (tenta ate 20 s e depois abre o portal)
   if (WiFi.status() != WL_CONNECTED) {
     current_rec_active = false;
     stopOtaServices();
     startWiFiManagerPortal(false);
     startOtaServices();
-    last_mqtt_retry = millis() - MQTT_RETRY_INTERVAL; // Retry MQTT immediately on next pass
+    last_mqtt_retry = millis() - MQTT_RETRY_INTERVAL; // Tenta ligar ao MQTT logo na volta seguinte
     return false;
   }
 
-  // 2. Fast path: MQTT already connected
+  // 2. Caminho rapido: MQTT ja ligado
   if (client.connected()) {
     return true;
   }
 
-  // Clear REC ON indicator while disconnected so OLED never shows stale recording state
+  // Limpa a indicacao REC ON enquanto desligado para nao mostrar estado antigo no OLED
   current_rec_active = false;
 
-  // 3. Rate-limit connection attempts to every 2 seconds without calling delay()
+  // 3. Limita as tentativas a uma a cada 2 s sem usar delay()
   uint32_t now = millis();
   if ((now - last_mqtt_retry) < MQTT_RETRY_INTERVAL) {
     return false;
   }
   last_mqtt_retry = now;
 
-  // The chip number makes the name unique: the broker disconnects clients with repeated names
+  // O ID do chip torna o nome unico: o broker desliga clientes com nomes repetidos
   String clientId = "ESP-Telemetry-" + String(ESP.getChipId(), HEX);
 
-  // The "OFFLINE" message is the Last Will and Testament: the broker keeps it and publishes it by itself
-  // if this connection is lost, so Node-RED also notices a power cut
+  // A mensagem "OFFLINE" e o Last Will and Testament: o broker guarda-a e publica-a sozinho
+  // se a ligacao cair, permitindo ao Node-RED detetar um corte de energia
   if (client.connect(clientId.c_str(), topic_debug, 0, true, "{\"status\":\"OFFLINE\"}")) {
     mqtt_fail_count = 0;
 
-    // Announce that we are online, and where to find the web page
+    // Anuncia que ficou ONLINE e indica o IP e nome da pagina web
     char connectMsg[160];
     snprintf(connectMsg, sizeof(connectMsg),
              "{\"status\":\"ONLINE\",\"ip\":\"%s\",\"hostname\":\"%s.local\",\"broker\":\"%s\"}",
              WiFi.localIP().toString().c_str(), OTA_HOSTNAME, config.mqtt_server);
     client.publish(topic_debug, connectMsg, true);
-    client.subscribe(topic_rec_status); // Immediately receives retained REC ON/OFF state
+    client.subscribe(topic_rec_status); // Recebe de imediato o estado retido REC ON/OFF
 
     updateTelemetryOLED();
 
-    // Flush stale UART bytes accumulated during brief broker reconnect
+    // Descarta bytes antigos acumulados na UART durante uma breve reconexao ao broker
     while (Serial.available()) {
       Serial.read();
     }
     rx_index = 0;
-    last_line_ms = millis(); // Lines dropped here do not count as a silent Nano
+    last_line_ms = millis(); // As linhas descartadas aqui nao contam como ausencia da placa
     return true;
   }
 
-  // Connection failed: increment counter and update M:E# badge on OLED
+  // Falha de ligacao: incrementa o contador e atualiza M:E# no OLED
   mqtt_fail_count++;
   updateTelemetryOLED();
 
-  // After ~60s (30 failures), assume broker IP may have changed -> open Captive Portal
+  // Apos ~60 s (30 falhas), assume que o IP do broker pode ter mudado e abre o portal cativo
   if (mqtt_fail_count >= MAX_MQTT_FAILS) {
     mqtt_fail_count = 0;
     startWiFiManagerPortal(true);
@@ -763,21 +763,21 @@ bool handleMqttConnection() {
 }
 
 // =====================================================================
-// 8. SETUP & MAIN NON-BLOCKING LOOP (5 Hz UART + MQTT + DUAL OTA)
+// 8. SETUP E CICLO PRINCIPAL NAO-BLOQUEANTE (UART 5 HZ + MQTT + OTA)
 // =====================================================================
 
-// Runs once at power-on
+// Executado uma vez no arranque
 void setup() {
-  // The Nano never waits for us, so the RX buffer must hold what arrives while we do something else:
-  // 1024B is about 89 ms of continuous data, and one OLED refresh takes about 25 ms.
-  // Expand UART RX RAM buffer to 1024B and swap pins to GPIO15(TX=D8) / GPIO13(RX=D7)
-  // to stay isolated from USB-Serial adapter noise while talking to ATmega328P at 115200 bps.
+  // O ATmega328P nao espera pelo ESP8266, pelo que o buffer RX precisa de reter dados enquanto
+  // outras tarefas correm: 1024 B equivalem a ~89 ms continuos e um refresh do OLED leva ~25 ms.
+  // Aumenta o buffer RX para 1024 B e troca os pinos para GPIO15 (TX=D8) / GPIO13 (RX=D7),
+  // isolando a ligacao serie do adaptador USB a 115200 bps.
   Serial.setRxBufferSize(1024);
   Serial.begin(115200);
   Serial.swap();
 
-  // Initialize I2C on D2 (SDA = GPIO4) and D1 (SCL = GPIO5) at 400 kHz Fast Mode.
-  // One refresh sends the whole screen: 1024 bytes x 9 bits / 400 kHz = about 25 ms
+  // Inicializa o I2C em D2 (SDA = GPIO4) e D1 (SCL = GPIO5) a 400 kHz (Fast Mode).
+  // Cada atualizacao completa do ecra envia 1024 bytes x 9 bits / 400 kHz ~ 25 ms
   Wire.begin(4, 5);
   Wire.setClock(400000);
 
@@ -786,24 +786,24 @@ void setup() {
     showBootConnecting();
   }
 
-  // Ask TCP to send each line at once instead of grouping small packets (Nagle's algorithm)
+  // Pede ao TCP para enviar cada linha de imediato sem agrupar pacotes pequenos (algoritmo de Nagle)
   espClient.setNoDelay(true);
 
   loadSettings();
-  // The default MQTT buffer (256 bytes) is too small for our lines. Each message also needs 5 + 2 bytes
-  // and the topic name (24), so the longest line that fits in 512 is 481 characters.
-  // The longest possible line of the Nano (version 13, with "lux") has 466.
+  // O buffer MQTT por omissao (256 bytes) e insuficiente. Cada mensagem reserva ainda 5 + 2 bytes
+  // e o nome do topico (24), cabendo ate 481 caracteres num buffer de 512 bytes.
+  // A linha mais longa possivel do ATmega328P (versao 15, com "lux") tem 368 caracteres.
   client.setBufferSize(512);
   client.setCallback(mqttCallback);
 
-  // Connect to Wi-Fi (or open portal if unreachable), then start ArduinoOTA + /update server
+  // Liga ao Wi-Fi (ou abre o portal se nao encontrar rede) e arranca ArduinoOTA + servidor /update
   startWiFiManagerPortal(false);
   startOtaServices();
 }
 
-// Runs forever. Each pass is short, so no task has to wait long for its turn
+// Executado continuamente; cada volta e curta para nenhuma tarefa bloquear as restantes
 void loop() {
-  // 1. Always service wireless OTA & mDNS first; pause telemetry/MQTT during active flash write
+  // 1. Atende sempre primeiro o OTA sem fios e o mDNS; pausa telemetria/MQTT durante gravacao em Flash
   ArduinoOTA.handle();
   if (ota_in_progress) {
     return;
@@ -811,32 +811,32 @@ void loop() {
   otaServer.handleClient();
   MDNS.update();
 
-  // 2. Maintain MQTT link non-blockingly and process incoming subscriptions (rec_status)
+  // 2. Mantem a ligacao MQTT de forma nao-bloqueante e processa mensagens recebidas (rec_status)
   bool mqtt_ok = handleMqttConnection();
   if (mqtt_ok) {
     client.loop();
   }
 
-  // 3. Build lines from the received characters; a line ends with '\n'.
-  //    Drain UART RX continuously so rx_buffer never overflows and OLED updates at 5 Hz
-  //    even if MQTT is temporarily offline.
+  // 3. Reune os caracteres recebidos em linhas terminadas por '\n'.
+  //    Drena continuamente a UART para o rx_buffer nao transbordar e atualiza o OLED a 5 Hz
+  //    mesmo se o MQTT estiver temporariamente desligado.
   while (Serial.available() > 0) {
     char c = (char)Serial.read();
 
     if (c == '\n') {
       rx_buffer[rx_index] = '\0';
 
-      // Strip trailing '\r' if present
+      // Remove '\r' final se existir
       if (rx_index > 0 && rx_buffer[rx_index - 1] == '\r') {
         rx_index--;
         rx_buffer[rx_index] = '\0';
       }
 
-      // Accept only framed JSON objects "{...}"
+      // Aceita apenas objetos JSON delimitados por "{...}"
       if (rx_index > 1 && rx_buffer[0] == '{' && rx_buffer[rx_index - 1] == '}') {
         total_lines_received++;
 
-        // Forward the line unchanged; if that fails (e.g. line too long), report it on the debug topic
+        // Encaminha a linha sem alteracoes; se falhar (ex.: payload longo demais), reporta em debug
         if (mqtt_ok && !client.publish(topic_telemetry, rx_buffer)) {
           char err[64];
           snprintf(err, sizeof(err), "{\"error\":\"PUBLISH_FAILED\",\"payload_len\":%u}", rx_index);
@@ -850,23 +850,23 @@ void loop() {
       }
       rx_index = 0;
     } else if (rx_index < sizeof(rx_buffer) - 1) {
-      // Discard non-JSON startup text/binary bytes until opening '{' arrives
+      // Descarta lixo inicial nao-JSON ate chegar o '{' de abertura
       if (rx_index > 0 || c == '{') {
         rx_buffer[rx_index++] = c;
       }
     } else {
-      // Safety reset if a malformed line exceeds 511 bytes
+      // Reposicao de seguranca se uma linha malformada exceder 511 bytes
       rx_index = 0;
     }
   }
 
-  // 4. Replace old values with "NO DATA" when the Nano stops sending
+  // 4. Substitui valores antigos por "NO DATA" se o ATmega328P deixar de enviar
   if (nano_data_ok && (millis() - last_line_ms) >= NANO_TIMEOUT_MS) {
     nano_data_ok = false;
     updateTelemetryOLED();
   }
 
-  // 5. Publish periodic 10s heartbeat to MQTT debug topic when connected
+  // 5. Publica mensagem periodica de diagnostico (heartbeat) a cada 10 s quando ligado ao MQTT
   uint32_t now = millis();
   if (mqtt_ok && (now - last_heartbeat >= HEARTBEAT_INTERVAL)) {
     last_heartbeat = now;

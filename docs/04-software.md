@@ -572,7 +572,7 @@ em que a<sub>long</sub> e a<sub>lat</sub> são as acelerações longitudinal e l
 
 O código encontra-se acessível a partir desta página (Tabela 9). As credenciais e palavras-passe nos ficheiros de código foram substituídas por marcadores (nas capturas de email da secção 5.6 os endereços são mantidos visíveis para legibilidade).
 
-*Nota de compilação (PlatformIO):* o ficheiro `codigo/atmega328p/platformio.ini` mantém `framework = arduino` apenas como ambiente de compilação e envio da ferramenta, uma vez que `src/main.c` define diretamente `int main(void)` sobre os registos AVR sem invocar bibliotecas Arduino; em `codigo/esp8266/platformio.ini` utiliza-se o perfil `nodemcuv2`, compatível a nível de pinos e memória com o Wemos D1 mini (e um comentário interno remanescente no cabeçalho alude à versão 13 / 466 B, embora o limite efetivo da versão 15 seja 368 caracteres).
+*Nota de compilação (PlatformIO):* o ficheiro `codigo/atmega328p/platformio.ini` mantém `framework = arduino` apenas como ambiente de compilação e envio da ferramenta, uma vez que `src/main.c` define diretamente `int main(void)` sobre os registos AVR sem invocar bibliotecas Arduino; em `codigo/esp8266/platformio.ini` utiliza-se o perfil `nodemcuv2`, compatível a nível de pinos e memória com o Wemos D1 mini.
 
 | Parte | Ficheiros |
 | :--- | :--- |
