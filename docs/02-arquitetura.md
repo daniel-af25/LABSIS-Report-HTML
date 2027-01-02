@@ -40,7 +40,7 @@ A utilização de dois microcontroladores justifica-se pelo facto de a gestão d
 
 A Tabela 2 resume todas as ligações. O ATmega328P dispõe de **uma única UART**. A linha de receção (RX) foi atribuída ao GPS e a linha de transmissão (TX) é partilhada por dois destinos: as mensagens JSON, destinadas ao ESP8266, e os comandos de configuração, destinados ao GPS. A partilha é possível porque cada dispositivo ignora as mensagens que não lhe são dirigidas: o ESP8266 aceita apenas linhas delimitadas por `{` e `}`, e o GPS aceita apenas os respetivos comandos.
 
-No sentido inverso, os sinais de 3,3 V são aplicados diretamente ao ATmega328P, com margem reduzida face ao nível mínimo de entrada da UART (3,0 V) [[9]](#ref-9). As resistências de *pull-up* do barramento I²C são as existentes nos módulos.
+No sentido inverso, os sinais de 3,3 V são aplicados diretamente ao ATmega328P. Na UART RX, a margem é reduzida face ao nível mínimo garantido ($V_{IH(\min)} = 0,6\,V_{CC} = 3,0\text{ V}$) [[6]](#ref-6). Nos pinos TWI/I²C (`PC4`/`PC5`) alimentados a 5 V, a *datasheet* especifica $V_{IH(\min)} = 0,7\,V_{CC} = 3,5\text{ V}$ [[6]](#ref-6): como os *pull-ups* integrados nos módulos GY-521 e GY-302 elevam a linha apenas a 3,3 V (e a associação em paralelo reduz a resistência equivalente), o barramento a 400 kHz opera fora da especificação garantida, funcionando por margem típica do silício. Numa revisão futura recomenda-se um conversor de nível lógico bidirecional (secção 6.3).
 
 ### 2.3 Blocos 1 e 2: aquisição de dados e processamento central
 
@@ -132,9 +132,9 @@ flowchart TB
 
 O servidor (Figura 5) integra quatro componentes:
 
-- **Mosquitto** [[6]](#ref-6): *broker* MQTT que recebe as mensagens e as distribui pelos clientes subscritos em cada tópico.
-- **Node-RED** [[7]](#ref-7): ferramenta de programação baseada em fluxos, na qual foram implementados o painel, os filtros, os alertas e a gravação.
-- **SQLite** [[8]](#ref-8): base de dados contida num único ficheiro. O modo WAL permite o registo de amostras em simultâneo com operações de leitura.
+- **Mosquitto** [[7]](#ref-7): *broker* MQTT que recebe as mensagens e as distribui pelos clientes subscritos em cada tópico.
+- **Node-RED** [[8]](#ref-8): ferramenta de programação baseada em fluxos, na qual foram implementados o painel, os filtros, os alertas e a gravação.
+- **SQLite** [[9]](#ref-9): base de dados contida num único ficheiro. O modo WAL permite o registo de amostras em simultâneo com operações de leitura.
 - **Gerador do relatório**: programa em Node.js que calcula a pontuação e produz os ficheiros PDF e CSV.
 
 ### 2.7 Alimentação

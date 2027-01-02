@@ -8,15 +8,15 @@
 
 <span id="ref-4"></span>[4] jctoledo, "blackbox," *GitHub*. [Online]. Disponível: [github.com/jctoledo/blackbox](https://github.com/jctoledo/blackbox). [Acedido: 05-nov-2026].
 
-<span id="ref-5"></span>[5] A. Banks and R. Gupta, Eds., "MQTT Version 3.1.1," *OASIS Standard*, 29-out-2014. [Online]. Disponível: [docs.oasis-open.org](http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html). [Acedido: 06-nov-2026].
+<span id="ref-5"></span>[5] A. Banks and R. Gupta, Eds., "MQTT Version 3.1.1," *OASIS Standard*, 29-out-2014. [Online]. Disponível: [docs.oasis-open.org](https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html). [Acedido: 06-nov-2026].
 
-<span id="ref-6"></span>[6] R. A. Light, "Mosquitto: server and client implementation of the MQTT protocol," *Journal of Open Source Software*, vol. 2, no. 13, p. 265, 2017, doi: [10.21105/joss.00265](https://doi.org/10.21105/joss.00265).
+<span id="ref-6"></span>[6] Microchip Technology, "ATmega48A/PA/88A/PA/168A/PA/328/P Data Sheet," *datasheet*, DS40002061B, 2020. [Online]. Disponível: [microchip.com](https://ww1.microchip.com/downloads/en/DeviceDoc/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061B.pdf). [Acedido: 03-nov-2026].
 
-<span id="ref-7"></span>[7] OpenJS Foundation, "About," *Node-RED*. [Online]. Disponível: [nodered.org/about](https://nodered.org/about/). [Acedido: 08-nov-2026].
+<span id="ref-7"></span>[7] R. A. Light, "Mosquitto: server and client implementation of the MQTT protocol," *Journal of Open Source Software*, vol. 2, no. 13, p. 265, 2017, doi: [10.21105/joss.00265](https://doi.org/10.21105/joss.00265).
 
-<span id="ref-8"></span>[8] SQLite, "Write-Ahead Logging," 2026. [Online]. Disponível: [sqlite.org/wal.html](https://www.sqlite.org/wal.html). [Acedido: 19-nov-2026].
+<span id="ref-8"></span>[8] OpenJS Foundation, "About," *Node-RED*. [Online]. Disponível: [nodered.org/about](https://nodered.org/about/). [Acedido: 08-nov-2026].
 
-<span id="ref-9"></span>[9] Atmel, "ATmega328P: 8-bit AVR Microcontroller with 32K Bytes In-System Programmable Flash," *datasheet*, 7810D-AVR-01/15, 2015. [Online]. Disponível: [microchip.com](https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf). [Acedido: 03-nov-2026].
+<span id="ref-9"></span>[9] SQLite, "Write-Ahead Logging," 2026. [Online]. Disponível: [sqlite.org/wal.html](https://www.sqlite.org/wal.html). [Acedido: 19-nov-2026].
 
 <span id="ref-10"></span>[10] InvenSense, "MPU-6000 and MPU-6050 Product Specification," PS-MPU-6000A-00, rev. 3.2, 16-nov-2011. [Online]. Disponível: [alliance.seas.upenn.edu](https://alliance.seas.upenn.edu/~medesign/wiki/uploads/Guides/MPU6050_datasheet.pdf). [Acedido: 05-nov-2026].
 
@@ -39,5 +39,7 @@
 <span id="ref-19"></span>[19] tzapu, "WiFiManager," *GitHub*. [Online]. Disponível: [github.com/tzapu/WiFiManager](https://github.com/tzapu/WiFiManager). [Acedido: 22-nov-2026].
 
 <span id="ref-20"></span>[20] D. Afonso, "telemetry-sim," *GitHub*. [Online]. Disponível: [github.com/daniel-af25/telemetry-sim](https://github.com/daniel-af25/telemetry-sim). [Acedido: 27-dez-2026].
+
+<span id="ref-21"></span>[21] ISO, "Road vehicles — Vehicle dynamics and road-holding ability — Vocabulary," ISO 8855:2011, International Organization for Standardization, 2011.
 
 </div>

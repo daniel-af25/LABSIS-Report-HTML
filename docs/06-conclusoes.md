@@ -1,6 +1,6 @@
 ### 6.1 Avaliação dos objetivos {: #avaliacao-objetivos }
 
-Foi desenvolvido um sistema de telemetria funcional em toda a cadeia, desde a medição no automóvel até ao relatório da viagem. Os requisitos definidos na especificação foram cumpridos, conforme se resume na Tabela 12.
+Foi desenvolvido um sistema de telemetria funcional em toda a cadeia, desde a medição no automóvel até ao relatório da viagem. Os requisitos definidos na especificação foram cumpridos, conforme se resume na Tabela 13.
 
 | Requisito | Estado | Concretização |
 | :--- | :---: | :--- |
@@ -11,7 +11,7 @@ Foi desenvolvido um sistema de telemetria funcional em toda a cadeia, desde a me
 | Serialização e telemetria | Cumprido | Mensagem JSON a 5 Hz transmitida por MQTT; quebras pontuais da ligação móvel em autoestrada originaram perda de cerca de 10 % das amostras a 28/12 |
 | Visualização e hardware final | Cumprido | Painel com mapa em tempo real, PCB, *powerbank* e caixa impressa em 3D |
 
-*Tabela 12 – Avaliação dos requisitos do projeto.*
+*Tabela 13 – Avaliação dos requisitos do projeto.*
 {: .legenda }
 
 Foram ainda implementadas funções não previstas inicialmente: ecrã local, atualização por Wi-Fi, base de dados, alertas de acidente e relatório automático com pontuação. O sensor de humidade considerado na fase de especificação foi substituído pelo de luminosidade.
@@ -26,18 +26,18 @@ A pontuação é reprodutível e apresenta sempre uma margem de erro, mas revelo
 
 ### 6.3 Ponto de situação e melhorias futuras
 
-A Tabela 13 apresenta o estado de cada subsistema e as melhorias identificadas durante os ensaios, propostas para uma versão futura.
+A Tabela 14 apresenta o estado de cada subsistema e as melhorias identificadas durante os ensaios, propostas para uma versão futura.
 
 | Subsistema | Situação | Melhorias propostas |
 | :--- | :--- | :--- |
 | **Hardware e mecânica** | PCB e caixa concluídas e ensaiadas | Marca de orientação na caixa; conectores com fixação; recetor GPS com maior frequência; calibração do acelerómetro em seis posições (1,07 g medidos com o automóvel parado) e da referência do ADC; conversão de nível nos dois sentidos |
 | **Programa do ATmega328P** | Funcional | Envio dos picos verticais, que a média de 200 ms atenua (lombas); autoteste dos sensores e da orientação no arranque; base de tempo própria, independente do GPS; deteção do LM35 desligado |
 | **Comunicação (ESP8266)** | Funcional, com falhas curtas de gravação | Armazenamento local e reenvio dos dados; MQTT cifrado (TLS) e com autenticação; restabelecimento da ligação sem abrir o portal de configuração; credenciais fora do código |
-| **Servidor (Node-RED)** | Funcional | Acesso remoto seguro (VPN) e palavra-passe no editor; recuperação de viagens após reinício; deteção automática de placa solta ou invertida, com base na coerência entre a aceleração lateral medida e o produto v × ω; deteção de acidentes por valores de pico |
-| **Pontuação** | Funcional, com limiares provisórios | Maior peso da pior área (atualmente, uma falha numa única área permite ainda 84 pontos); confirmação das derrapagens com o GPS; penalização gradual; aferição em percurso fixo; consideração do piso molhado, dos limites de velocidade e da medida dos pneus |
-| **Simulador (extra)** | Funcional | Filtro de Kalman para combinar GPS e unidade inercial; ajuste do percurso às estradas; regras idênticas às do servidor |
+| **Servidor (Node-RED)** | Funcional | Acesso remoto seguro (VPN) e palavra-passe no editor; recuperação de viagens após reinício; deteção automática de placa solta ou invertida, com base na coerência entre a aceleração lateral medida e o produto (v × ω) / g; deteção de acidentes por valores de pico |
+| **Pontuação** | Funcional, com limiares provisórios | Maior peso da pior área (atualmente, uma falha numa única área permite ainda 84 pontos devido ao piso mínimo de 20); confirmação das derrapagens com o GPS; penalização gradual; aferição em percurso fixo; consideração do piso molhado, dos limites de velocidade e preenchimento completo da medida dos pneus no catálogo (omissa nos registos do Audi A3, que usam o valor por omissão) |
+| **Simulador (extra)** | Funcional | Filtro de Kalman para combinar GPS e unidade inercial; ajuste do percurso às estradas; unificação completa de `computeDynamicKammLimits` num único módulo (eliminando a cópia local em `generate_trip_debrief.js`) |
 
-*Tabela 13 – Ponto de situação e melhorias propostas por subsistema.*
+*Tabela 14 – Ponto de situação e melhorias propostas por subsistema.*
 {: .legenda }
 
 Consideram-se prioritários o armazenamento local dos dados, a aferição da pontuação e o envio dos valores de pico.

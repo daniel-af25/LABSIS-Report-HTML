@@ -37,7 +37,7 @@ O ciclo é infinito, pelo que o fluxograma não inclui o símbolo de fim. Caso o
 
 #### 4.1.2 Configuração dos periféricos
 
-A Tabela 6 reúne as configurações do microcontrolador e a Tabela 7 as dos sensores.
+A Tabela 7 reúne as configurações do microcontrolador e a Tabela 8 as dos sensores.
 
 | Periférico | Registos | Valor | Resultado |
 | :--- | :--- | :--- | :--- |
@@ -48,7 +48,7 @@ A Tabela 6 reúne as configurações do microcontrolador e a Tabela 7 as dos sen
 | | `TCCR1B` | `WGM12`, `CS12` | Divisor de 256: 16 MHz / (256 × 1024) = **61 Hz** |
 | | `OCR1B` | 0 a 1023 | Fator de ciclo da ventoinha |
 | **USART0** | `UBRR0` | 16 (ou 103) | 16 MHz / (8 × 17) = 117 647 bps, ou 16 MHz / (16 × 104) = 9615 bps |
-| | `UCSR0A` | `U2X0` | Velocidade dupla a 115 200 bps. São ainda consultados `UDRE0` (registo livre) e `TXC0` (envio concluído) |
+| | `UCSR0A` | `U2X0` | Velocidade dupla a 115 200 bps. É consultado `UDRE0` (registo livre no envio direto) e limpo `TXC0` na interrupção de emissão |
 | | `UCSR0B` | `RXEN0`, `TXEN0`, `RXCIE0` | Recetor, emissor e interrupção de receção. `UDRIE0` só é ligado durante um envio |
 | | `UCSR0C` | `UCSZ01`, `UCSZ00` | 8 bits de dados, sem paridade, 1 *stop bit* |
 | **ADC** | `ADMUX` | `REFS1`, `REFS0` | Canal ADC0 (LM35) com referência de 1,1 V |
@@ -59,10 +59,10 @@ A Tabela 6 reúne as configurações do microcontrolador e a Tabela 7 as dos sen
 | **Watchdog** | `wdt_enable()` | `WDTO_2S` | Reinício ao fim de 2 s. É desativado no arranque (`.init3`) |
 | **GPIO** | `DDRB`, `PORTB`, `PINB` | PB0 entrada; PB1 e PB2 saídas | Botão, LED e ventoinha |
 
-*Tabela 6 – Configuração dos registos do ATmega328P [[9]](#ref-9).*
+*Tabela 7 – Configuração dos registos do ATmega328P [[6]](#ref-6).*
 {: .legenda }
 
-**Erro da UART a 115 200 bps.** Com um cristal de 16 MHz, o valor mais próximo de 115 200 bps é 117 647 bps (+2,1 %). Na receção do GPS, este desvio está dentro do limite do recetor do ATmega328P (4,0 %), embora acima do valor recomendado (1,5 %) [[9]](#ref-9), e o envio para o ESP8266 funcionou em todos os ensaios em estrada. No arranque, o GPS é configurado a 9600 bps pela USART (+0,2 % de erro) e apenas no final é comutado para 115 200 bps.
+**Erro da UART a 115 200 bps.** Com um cristal de 16 MHz, o valor mais próximo de 115 200 bps é 117 647 bps (+2,1 %). Na receção do GPS, este desvio está dentro do limite do recetor do ATmega328P (4,0 %), embora acima do valor recomendado (1,5 %) [[6]](#ref-6), e o envio para o ESP8266 funcionou em todos os ensaios em estrada. No arranque, o GPS é configurado a 9600 bps pela USART (+0,2 % de erro) e apenas no final é comutado para 115 200 bps.
 
 **Configuração dos sensores**
 
@@ -79,7 +79,7 @@ A Tabela 6 reúne as configurações do microcontrolador e a Tabela 7 as dos sen
 | | `CFG-SBAS`, `CFG-RXM` | SBAS desativado e modo de desempenho máximo |
 | | `CFG-PRT` | Altera a UART do GPS para 115 200 bps |
 
-*Tabela 7 – Configuração dos sensores [[10]](#ref-10), [[12]](#ref-12), [[17]](#ref-17).*
+*Tabela 8 – Configuração dos sensores [[10]](#ref-10), [[12]](#ref-12), [[17]](#ref-17).*
 {: .legenda }
 
 #### 4.1.3 Interrupções
@@ -88,7 +88,7 @@ A Tabela 6 reúne as configurações do microcontrolador e a Tabela 7 as dos sen
 
 ```mermaid
 flowchart TB
-    A1(["Timer0<br/>a cada 1 ms"]):::ini --> A2["Incrementar sys_ms e<br/>descontar a espera<br/>do arranque"]:::proc
+    A1(["Timer0<br/>a cada 1 ms"]):::ini --> A2["Incrementar sys_ms"]:::proc
     A2 --> A3{"Passaram<br/>500 ms?"}:::dec
     A3 -->|Sim| A4["Inverter<br/>o LED"]:::proc --> A5{"Passaram<br/>5 ms?"}:::dec
     A3 -->|Não| A5
@@ -125,7 +125,7 @@ No arranque, o GPS inicia a 9600 bps. Após aguardar 1,5 s pela estabilização 
 
 ```mermaid
 flowchart TB
-    I(["gps_setup()"]):::ini --> A["UART a 9600 bps e espera de 1,5 s"]:::proc
+    I(["gps_setup()"]):::ini --> A["setup_inits() aguarda 1,5 s;<br/>gps_setup() põe UART a 9600 bps"]:::proc
     A --> B["Enviar comandos UBX:<br/>SBAS off, modo contínuo, 5 Hz,<br/>automóvel e só RMC"]:::proc
     B --> C["Enviar comando UBX para<br/>passar a 115 200 bps"]:::proc
     C --> D["Mudar USART do ATmega328P<br/>para 115 200 bps"]:::proc
@@ -142,18 +142,16 @@ Em funcionamento, a função `gps_service()` reúne os bytes recebidos em tramas
 ```mermaid
 flowchart TB
     I(["MPU6050_Accumulate()<br/>a cada 5 ms"]):::ini --> R["Ler 14 bytes por I²C<br/>(MPU6050_Read_Raw)"]:::proc
-    R --> V{"Leitura<br/>válida?"}:::dec
+    R --> V{"Leitura válida e<br/>n &lt; 255?"}:::dec
     V -->|Não| Z(["Fim"]):::fim
     V -->|Sim| A["Remapear eixos e somar nos<br/>acumuladores de 32 bits"]:::proc
-    A --> E{"Hora de enviar<br/>(5 Hz)?"}:::dec
-    E -->|Não| Z
-    E -->|Sim| M[["MPU6050_Average_SI()"]]:::sub --> Z
+    A --> Z
 ```
 
 *Figura 20 – Leitura e acumulação periódica do MPU6050.*
 {: .legenda }
 
-A cada 5 ms são lidos os 14 bytes de aceleração, temperatura interna e giroscópio (Figura 20). As leituras válidas são acumuladas em inteiros de 32 bits e, no momento do envio, é calculada a média (cerca de 40 leituras), o que reduz o ruído, mas também atenua os impactos mais curtos. São rejeitadas as amostras fisicamente impossíveis, indicativas de um sensor reiniciado ou de uma ligação interrompida.
+A cada 5 ms são lidos os 14 bytes de aceleração, temperatura interna e giroscópio (Figura 20). As leituras válidas são acumuladas em inteiros de 32 bits e, no momento do envio, `report_service()` (Figura 23) invoca `MPU6050_Average_SI()` para calcular a média (cerca de 40 leituras), o que reduz o ruído, mas também atenua os impactos mais curtos. São rejeitadas as amostras fisicamente impossíveis, indicativas de um sensor reiniciado ou de uma ligação interrompida.
 
 #### 4.1.6 ADC: temperatura e bateria
 
@@ -193,9 +191,9 @@ flowchart TB
 ```mermaid
 flowchart TB
     J(["adjust_pwm_fan()<br/>em cada envio"]):::ini --> K{"T < 19 °C, ou<br/>parada e T < 20 °C?"}:::dec
-    K -->|Sim| L["PWM = 0"]:::proc --> R(["Fim"]):::fim
+    K -->|Sim| L["PWM = 0<br/>fan_running = 0"]:::proc --> R(["Fim"]):::fim
     K -->|Não| M{"Parada, ou<br/>T ≥ 40 °C?"}:::dec
-    M -->|Sim| N["PWM = 100 %"]:::proc --> R
+    M -->|Sim| N["PWM = 100 %<br/>fan_running = 1"]:::proc --> R
     M -->|Não| P["PWM = 20 % + 8 %<br/>por cada 2 °C<br/>acima de 20 °C"]:::proc --> R
 ```
 
@@ -347,8 +345,8 @@ flowchart TB
     I(["Início"]):::ini --> A["setup(): UART em GPIO13,<br/>I²C, ecrã e EEPROM"]:::proc
     A --> B[["startWiFiManagerPortal()"]]:::sub
     B --> C[["startOtaServices()"]]:::sub
-    C --> O{"Atualização de<br/>firmware a decorrer?"}:::dec
-    O -->|Sim| O
+    C --> H_OTA["ArduinoOTA.handle()"]:::proc --> O{"Atualização de<br/>firmware a decorrer?"}:::dec
+    O -->|Sim| H_OTA
     O -->|Não| D[["handleMqttConnection()"]]:::sub
     D --> E{"Chegou uma linha<br/>completa entre chaves?"}:::dec
     E -->|Sim| F["Se houver MQTT,<br/>publicar em telemetry_01"]:::proc
@@ -357,7 +355,7 @@ flowchart TB
     E -->|Não| H
     H -->|Sim| J["Mostrar NO DATA"]:::proc --> K
     H -->|Não| K["A cada 10 s,<br/>publicar o diagnóstico"]:::proc
-    K --> O
+    K --> H_OTA
 ```
 
 *Figura 24 – Ciclo principal do ESP8266: ligação, publicação e ecrã.*
@@ -375,7 +373,7 @@ O funcionamento é apresentado na Figura 24. Na função `handleMqttConnection`,
 
 </div>
 
-*Figura 25 – Ecrãs do OLED: a ligar à rede, portal de configuração e funcionamento normal na PCB V3 (Wi-Fi, estado do MQTT, bateria, estado GPS, indicação REC ON/OFF, temperatura e velocidade).*
+*Figura 25 – Ecrãs do OLED: arranque, portal Wi-Fi e operação normal (rede, MQTT, bateria, GPS, temperatura e velocidade).*
 {: .legenda }
 
 Se a rede configurada não for encontrada em 20 s, o ESP8266 cria uma rede própria (Figura 25), através da qual é possível selecionar outra rede e indicar o endereço do servidor.
@@ -439,7 +437,7 @@ flowchart TB
 | Telemetry Filter Gateway | Rejeita, até quatro amostras seguidas, subidas de velocidade superiores a 15 km/h entre leituras |
 | Calculate Vehicle Dynamics | Calcula o raio da curva, R = v / ω, e classifica a manobra |
 | Smooth Slide | Estima a posição entre leituras, para um movimento contínuo no mapa |
-| Accident Detection | Deteta impactos (média de 200 ms ≥ 3,5 g) e capotamentos (≥ 120 °/s ou veículo invertido) |
+| Accident Detection | Deteta impactos (`|Δaz| ≥ 3,5 g` ou `az ≥ 3,5 g` na média de 200 ms, ou seja, 2,5 g acima da gravidade em pico positivo) e capotamentos (`|ωx|` ou `|ωy| ≥ 120 °/s`, excluindo guinada `ωz`, ou veículo invertido com `az < −0,2 g` acima de 5 km/h) |
 | Session Recorder Engine | Inicia e termina a viagem e grava cada amostra |
 | Create All Tables, Add New Columns | Criam a base de dados e acrescentam as colunas em falta |
 | Format Drivers Dropdown, Format Vehicles Dropdown, Format HUD Status | Preenchem as listas e o texto de estado do painel |
@@ -517,7 +515,7 @@ flowchart TB
 *Figura 28 – Geração do relatório de viagem.*
 {: .legenda }
 
-**1. Limites dinâmicos do automóvel (aceleração, travagem, lateral e giroscópio).** A função `computeDynamicKammLimits` (em `telemetry-core.cjs`), partilhada entre o painel em tempo real, o gerador de PDF e o simulador, calcula limites empíricos para condução em estrada (inferiores ao limite físico de aderência dos pneus) a partir da massa em vazio (m<sub>vazio</sub>), da massa dos ocupantes (m<sub>ocup</sub>, definindo m<sub>bruta</sub> = m<sub>vazio</sub> + m<sub>ocup</sub> e ρ = m<sub>vazio</sub> / m<sub>bruta</sub>), da potência (P<sub>HP</sub>), do tempo 0–100 km/h (t<sub>0–100</sub>), do binário (τ), da tração, do segmento, da carroçaria e da medida dos pneus.
+**1. Limites dinâmicos do automóvel (aceleração, travagem, lateral e giroscópio).** A lógica de filtragem e pontuação reside em `telemetry-core.cjs` (partilhada com o simulador; `generate_trip_debrief.js` mantém ainda uma cópia local equivalente de `computeDynamicKammLimits`). A função calcula limites empíricos para condução em estrada (inferiores ao limite físico de aderência dos pneus) a partir da massa em vazio (m<sub>vazio</sub>), da massa dos ocupantes (m<sub>ocup</sub>, definindo m<sub>bruta</sub> = m<sub>vazio</sub> + m<sub>ocup</sub> e ρ = m<sub>vazio</sub> / m<sub>bruta</sub>), da potência (P<sub>HP</sub>), do tempo 0–100 km/h (t<sub>0–100</sub>), do binário (τ), da tração, do segmento, da carroçaria e da medida dos pneus. Quando a medida dos pneus não está preenchida no catálogo (como nos registos do Audi A3 utilizados), assume-se o fator por omissão k<sub>pneu</sub> = 1,0.
 
 *Aceleração longitudinal:* combina a aceleração específica estimada pela potência à velocidade de referência de 15 m/s, a<sub>P</sub> = (P<sub>HP</sub> · 745,7) / (m<sub>bruta</sub> · 15 · g), com a aceleração média 0–100 km/h corrigida pela carga, a<sub>0–100</sub> = (27,78 / (t<sub>0–100</sub> · g)) · ρ (ou 0,85 · a<sub>P</sub> se t<sub>0–100</sub> faltar), um bónus de binário b<sub>τ</sub> = clamp((τ / (m<sub>bruta</sub> / 1000) − 120) / 2500, 0, 0,06) e o fator de tração k<sub>tração</sub> (1,08 AWD/4WD, 1,02 RWD, 0,92 FWD):
 
@@ -531,7 +529,7 @@ flowchart TB
 
 Em pisos com aderência reduzida (μ < 0,95), todos os limites são multiplicados por μ / 0,95 e nunca excedem μ; no modo competição do simulador aplica-se um fator de 1,25×, também limitado por μ. Para o Audi A3 utilizado, com 150 kg de ocupantes, obtêm-se **0,47 g** em curva, **0,48 g** em aceleração e **0,52 g** em travagem.
 
-*Critérios do giroscópio (ω):* não é fixado um limite estático de taxa de guinada por modelo, uma vez que ω<sub>z</sub> = v / R depende da velocidade e do raio da curva. Em vez disso, o giroscópio é avaliado através de dois limites: na deteção de **derrapagem cinemática** (acima de 25 km/h), verifica-se a coerência entre a aceleração lateral medida e a aceleração centrípeta esperada pelo produto v · ω<sub>z</sub>; na deteção de **capotamento em tempo real** (`Accident Detection`), aplica-se o limiar de segurança absoluto |ω| ≥ 120 °/s (ou veículo invertido), em paralelo com o limiar de impacto ≥ 3,5 g.
+*Critérios do giroscópio (ω):* não é fixado um limite estático de taxa de guinada por modelo, uma vez que ω<sub>z</sub> = v / R depende da velocidade e do raio da curva. Em vez disso, o giroscópio é avaliado através de dois limites: na deteção de **derrapagem cinemática** (acima de 25 km/h), verifica-se a coerência entre a aceleração lateral medida a<sub>lat</sub> (em múltiplos de g) e a aceleração centrípeta esperada (v · ω<sub>z</sub>) / g, com v em m/s e ω<sub>z</sub> em rad/s; na deteção de **capotamento em tempo real** (`Accident Detection`), verifica-se |ω<sub>x</sub>| ou |ω<sub>y</sub>| ≥ 120 °/s (excluindo guinada ω<sub>z</sub>) ou veículo invertido (a<sub>z</sub> < −0,2 g acima de 5 km/h), em paralelo com o limiar de impacto vertical (|Δa<sub>z</sub>| ≥ 3,5 g ou a<sub>z</sub> ≥ 3,5 g).
 
 <div class="formula"><math display="block"><mo>|</mo><msub><mi>a</mi><mtext>lat</mtext></msub><mo>−</mo><mfrac><mrow><mi>v</mi><mo>⋅</mo><msub><mi>ω</mi><mi>z</mi></msub></mrow><mi>g</mi></mfrac><mo>|</mo><mo>&gt;</mo><mn>0,35</mn><mspace width="0.3em"/><mi>g</mi></math></div>
 
@@ -539,11 +537,11 @@ Em pisos com aderência reduzida (μ < 0,95), todos os limites são multiplicado
 
 <div class="formula"><math display="block"><mi>k</mi><mo>=</mo><msqrt><msup><mrow><mo>(</mo><mfrac><msub><mi>a</mi><mtext>long</mtext></msub><msub><mi>a</mi><mtext>long,lim</mtext></msub></mfrac><mo>)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo>(</mo><mfrac><msub><mi>a</mi><mtext>lat</mtext></msub><msub><mi>a</mi><mtext>lat,lim</mtext></msub></mfrac><mo>)</mo></mrow><mn>2</mn></msup></msqrt></math></div>
 
-em que a<sub>long</sub> e a<sub>lat</sub> são as acelerações longitudinal e lateral. Quando k > 1, o ponto situa-se fora da elipse do diagrama G-G e é registado um **incidente**.
+em que a<sub>long</sub> e a<sub>lat</sub> são as acelerações longitudinal e lateral (em g), e a<sub>long,lim</sub> toma o valor a<sub>acel,lim</sub> para a<sub>long</sub> ≥ 0 ou a<sub>trav,lim</sub> para a<sub>long</sub> < 0. Quando k > 1, o ponto situa-se fora da elipse do diagrama G-G e é registado um **incidente**.
 
-**3. Incidentes.** São considerados sete tipos: travagem, aceleração, curva, travagem em curva, aceleração em curva, lomba e derrapagem. A lomba exige uma variação vertical superior a 0,8 g, e a derrapagem uma diferença superior a 0,35 g entre a aceleração lateral e o produto v × ω, acima de 25 km/h. Cada incidente implica uma penalização de 2 a 7 pontos, consoante a gravidade.
+**3. Incidentes.** São considerados sete tipos: travagem, aceleração, curva, travagem em curva, aceleração em curva, lomba e derrapagem. Todos exigem velocidade superior a 5 km/h e são agrupados em janelas de 1,0 s. A lomba exige |Δa<sub>z</sub>| > 0,8 g, |ω<sub>y</sub>| > 18 °/s e velocidade superior a 35 km/h; a derrapagem exige uma diferença superior a 0,35 g entre a<sub>lat</sub> e (v · ω<sub>z</sub>) / g acima de 25 km/h. Cada incidente implica uma penalização de 2 a 7 pontos, consoante a gravidade.
 
-**4. Pontuação.** As penalizações são distribuídas por cinco áreas (curva, travagem, tração, suspensão e motor), com valor inicial de 100. O desconto é o produto dos pontos pelo peso da área (2,5 em curva, travagem e motor; 2,2 em tração; 3,5 em suspensão) e por um fator que diminui com a distância. A pontuação final é a média das cinco áreas.
+**4. Pontuação.** As penalizações são distribuídas por cinco áreas (curva, travagem, tração, suspensão e motor), com valor inicial de 100. O desconto é o produto dos pontos pelo peso da área (2,5 em curva, travagem e motor; 2,2 em tração; 3,5 em suspensão) e por um fator que diminui com a distância; a área *motor* penaliza adicionalmente solavancos longitudinais (*jerk* > 1,75 g/s acima de 12 km/h). Cada área possui um piso mínimo de 20 pontos (25 no motor) — razão pela qual uma falha severa numa única área permite ainda obter 84 pontos ((20 + 400) / 5). A pontuação final é a média das cinco áreas.
 
 !!! example "Exemplo: viagem de ida de 28 de dezembro"
     Foi registado um incidente em curva, com 0,48 g laterais e 0,21 g longitudinais (k = 1,11), a que corresponde uma penalização de 2 pontos.
@@ -572,7 +570,9 @@ em que a<sub>long</sub> e a<sub>lat</sub> são as acelerações longitudinal e l
 
 ### 4.5 Código fonte
 
-O código encontra-se acessível a partir desta página (Tabela 8). As credenciais e os contactos foram substituídos por marcadores.
+O código encontra-se acessível a partir desta página (Tabela 9). As credenciais e palavras-passe nos ficheiros de código foram substituídas por marcadores (nas capturas de email da secção 5.6 os endereços são mantidos visíveis para legibilidade).
+
+*Nota de compilação (PlatformIO):* o ficheiro `codigo/atmega328p/platformio.ini` mantém `framework = arduino` apenas como ambiente de compilação e envio da ferramenta, uma vez que `src/main.c` define diretamente `int main(void)` sobre os registos AVR sem invocar bibliotecas Arduino; em `codigo/esp8266/platformio.ini` utiliza-se o perfil `nodemcuv2`, compatível a nível de pinos e memória com o Wemos D1 mini (e um comentário interno remanescente no cabeçalho alude à versão 13 / 466 B, embora o limite efetivo da versão 15 seja 368 caracteres).
 
 | Parte | Ficheiros |
 | :--- | :--- |
@@ -582,5 +582,5 @@ O código encontra-se acessível a partir desta página (Tabela 8). As credencia
 | Relatório de viagem | [generate_trip_debrief.js](codigo/node-red/telemetry/generate_trip_debrief.js) e [telemetry-core.cjs](codigo/node-red/telemetry/telemetry-core.cjs) |
 | Simulador (extra) | [Repositório telemetry-sim no GitHub](https://github.com/daniel-af25/telemetry-sim) e [página do simulador](https://daniel-af25.github.io/telemetry-sim/) |
 
-*Tabela 8 – Ficheiros do projeto.*
+*Tabela 9 – Ficheiros do projeto.*
 {: .legenda }

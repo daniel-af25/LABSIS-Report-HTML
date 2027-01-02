@@ -4,11 +4,11 @@ debriefs/  Relatorios de viagem gerados pelo sistema (PDF).
 csv/       Dados das viagens, a 5 amostras por segundo.
              viagem_*    versao usada no relatorio
              original_*  dados de 28/12 tal como foram gravados, antes da correcao
-esquema/   Esquema eletrico da PCB V3.
+esquema/   Esquema eletrico da PCB V3 (Arduino Nano V3) e versao equivalente com ATmega328P-AU discreto (PDF).
 
-Privacidade: a posicao e o rumo (colunas lat, lon e heading_deg) estao vazios a menos de 1 km de cada
-partida e chegada, e essas zonas estao desfocadas nos mapas de 7/11 e de 28/12. Os restantes valores nao
-foram alterados.
+Notas dos dados: todos os ficheiros CSV preservam o percurso completo registado, incluindo as coordenadas
+exatas de partida e chegada. Os ficheiros original_* preservam os registos em bruto de 28/12, antes do
+alinhamento de orientacao inercial aplicado em viagem_*.
 
 Colunas principais do CSV:
   elapsed_s                              tempo de viagem (s)

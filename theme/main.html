@@ -106,6 +106,47 @@
   <script src="js/mermaid.min.js"></script>
   <script>
     (function () {
+      {% if 'modern' in (config.extra.report.stylesheet | default('')) %}
+      // Paleta Dark Cyber Cockpit para os fluxogramas Mermaid (coerente com modern.css)
+      var classes = [
+        'classDef ini fill:#0c2d23,stroke:#10b981,stroke-width:1.5px,color:#d1fae5',
+        'classDef fim fill:#331518,stroke:#f87171,stroke-width:1.5px,color:#fee2e2',
+        'classDef proc fill:#0e223d,stroke:#38bdf8,stroke-width:1.5px,color:#e0f2fe',
+        'classDef dec fill:#31220c,stroke:#f59e0b,stroke-width:1.5px,color:#fef3c7',
+        'classDef sub fill:#2b250e,stroke:#eab308,stroke-width:1.5px,color:#fef9c3',
+        'classDef hw fill:#111c33,stroke:#64748b,stroke-width:1.5px,color:#f1f5f9',
+        'classDef mcu fill:#0b2b4a,stroke:#06b6d4,stroke-width:2px,color:#e0f2fe',
+        'classDef srv fill:#21163d,stroke:#a78bfa,stroke-width:1.5px,color:#ede9fe'
+      ].join('\n');
+      document.querySelectorAll('pre.mermaid').forEach(function (pre) {
+        var code = pre.textContent.trim();
+        if (code.indexOf('flowchart') === 0) code += '\n' + classes;
+        pre.textContent = code;
+      });
+      window.mermaid.initialize({
+        startOnLoad: true,
+        theme: 'base',
+        themeVariables: {
+          darkMode: true,
+          fontFamily: "'Inter', 'Segoe UI', system-ui, sans-serif",
+          fontSize: '15px',
+          lineColor: '#38bdf8',
+          mainBkg: '#0e223d',
+          primaryColor: '#0e223d',
+          primaryBorderColor: '#38bdf8',
+          primaryTextColor: '#e2e8f0',
+          secondaryColor: '#0b182e',
+          tertiaryColor: '#0a1222',
+          attributeBackgroundColorOdd: '#11223d',
+          attributeBackgroundColorEven: '#0b1629',
+          clusterBkg: '#0f1b33',
+          clusterBorder: '#334155',
+          edgeLabelBackground: '#0a1222',
+          textColor: '#e2e8f0'
+        },
+        flowchart: { curve: 'linear', useMaxWidth: true, nodeSpacing: 34, rankSpacing: 38 }
+      });
+      {% else %}
       // Cores comuns aos fluxogramas: início/fim, processo, decisão, subprocesso, entrada/saída
       var classes = [
         'classDef ini fill:#d7efc4,stroke:#5b8c32,color:#1a202c',
@@ -131,6 +172,21 @@
           clusterBkg: '#f8fafc', clusterBorder: '#94a3b8', edgeLabelBackground: '#ffffff'
         },
         flowchart: { curve: 'linear', useMaxWidth: true, nodeSpacing: 34, rankSpacing: 38 }
+      });
+      {% endif %}
+
+      // Abrir blocos <details> durante a impressão A4/PDF (funções e relatórios completos)
+      window.addEventListener('beforeprint', function () {
+        document.querySelectorAll('details:not([open])').forEach(function (d) {
+          d.setAttribute('data-print-opened', '1');
+          d.setAttribute('open', '');
+        });
+      });
+      window.addEventListener('afterprint', function () {
+        document.querySelectorAll('details[data-print-opened="1"]').forEach(function (d) {
+          d.removeAttribute('open');
+          d.removeAttribute('data-print-opened');
+        });
       });
     })();
   </script>

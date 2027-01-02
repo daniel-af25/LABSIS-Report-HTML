@@ -1,15 +1,45 @@
 /* ==========================================================================
-   LABSIS Cyber Cockpit Modern Theme — Inspirado no Dashboard Node-RED
+   LABSIS Cyber Cockpit Modern Theme — Otimizado (100% offline, sem lag)
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@500;700;900&display=swap');
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/inter-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/inter-latin-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/inter-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Orbitron';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/orbitron-latin-700-normal.woff2') format('woff2');
+}
 
 :root {
   --bg-top: #070c18;
   --bg-bottom: #03060c;
-  --panel: rgba(13, 20, 36, 0.82);
-  --panel-header: rgba(10, 18, 34, 0.94);
-  --tile: rgba(10, 16, 30, 0.85);
+  --panel: #0b1324;
+  --panel-header: #09101f;
+  --tile: #0d1629;
   --code-bg: #050a14;
   --border: rgba(6, 182, 212, 0.28);
   --border-glow: rgba(6, 182, 212, 0.65);
@@ -36,18 +66,28 @@ html {
 }
 
 body {
+  position: relative;
   margin: 0;
   padding: 20px 16px 40px 16px;
+  background-color: var(--bg-bottom);
+  color: var(--text-main);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+/* Fundo fixo numa camada própria — evita repintar o body durante o scroll */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-color: var(--bg-bottom);
   background-image:
     radial-gradient(1000px 700px at 0% 0%, rgba(6, 182, 212, 0.14), transparent 60%),
     radial-gradient(900px 700px at 100% 100%, rgba(59, 130, 246, 0.10), transparent 60%),
     linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
-  background-attachment: fixed;
-  color: var(--text-main);
-  font-family: var(--font-body);
-  font-size: 16px;
-  line-height: 1.7;
 }
 
 .report-container {
@@ -70,10 +110,7 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 28px;
-  backdrop-filter: blur(14px) saturate(140%);
-  box-shadow:
-    0 0 28px rgba(6, 182, 212, 0.12),
-    0 20px 42px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
 }
 
 .header-main {
@@ -91,7 +128,7 @@ body {
   text-transform: uppercase;
   line-height: 1.25;
   color: var(--accent-soft);
-  text-shadow: 0 0 14px rgba(6, 182, 212, 0.42);
+  text-shadow: 0 0 10px rgba(6, 182, 212, 0.35);
   border-bottom: 1px solid var(--border);
 }
 
@@ -168,7 +205,7 @@ body {
   background: #ffffff;
   padding: 6px 10px;
   border-radius: 8px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
 }
 
 .brand-course {
@@ -178,7 +215,6 @@ body {
   font-weight: 700;
   letter-spacing: 2px;
   color: var(--accent-soft);
-  text-shadow: 0 0 10px rgba(6, 182, 212, 0.35);
 }
 
 .brand-year {
@@ -206,11 +242,10 @@ body {
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
   padding: 8px;
-  background: rgba(7, 12, 24, 0.88);
+  background: rgba(7, 12, 24, 0.96);
   border: 1px solid var(--border);
   border-radius: 14px;
-  backdrop-filter: blur(16px) saturate(150%);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 }
 
 .nav-item {
@@ -223,11 +258,11 @@ body {
   color: var(--text-main);
   text-decoration: none;
   font-family: var(--font-display);
-  font-size: 0.74rem;
-  font-weight: 600;
-  letter-spacing: 0.9px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
   text-transform: uppercase;
-  transition: all 0.18s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .nav-item:hover,
@@ -235,7 +270,6 @@ body {
   background: rgba(6, 182, 212, 0.16);
   border-color: var(--border-glow);
   color: #ffffff;
-  box-shadow: 0 0 14px rgba(6, 182, 212, 0.28);
   outline: none;
 }
 
@@ -256,8 +290,7 @@ body {
   padding: 24px;
   margin-bottom: 24px;
   text-align: center;
-  backdrop-filter: blur(14px);
-  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
 }
 
 .showcase-video,
@@ -270,7 +303,6 @@ body {
   border-radius: 10px;
   border: 1px solid var(--border-glow);
   background-color: #000000;
-  box-shadow: 0 0 24px rgba(6, 182, 212, 0.16);
 }
 
 .showcase-caption {
@@ -281,7 +313,7 @@ body {
 }
 
 /* --------------------------------------------------------------------------
-   4. Secções em Cartões Glassmorphism
+   4. Secções em Cartões Escuros (sem backdrop-filter para scroll fluido)
    -------------------------------------------------------------------------- */
 .report-sections {
   display: flex;
@@ -294,8 +326,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 16px;
   overflow: hidden;
-  backdrop-filter: blur(14px) saturate(140%);
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
 }
 
 .section-header {
@@ -304,7 +335,7 @@ body {
   justify-content: space-between;
   gap: 16px;
   padding: 12px 22px;
-  background: linear-gradient(90deg, rgba(6, 182, 212, 0.16), rgba(10, 18, 34, 0.92));
+  background: linear-gradient(90deg, rgba(6, 182, 212, 0.14), var(--panel-header));
   border-bottom: 1px solid var(--border);
 }
 
@@ -324,18 +355,17 @@ body {
   color: transparent;
   font-size: 0;
   flex: 0 0 10px;
-  box-shadow: 0 0 10px var(--success), 0 0 4px #ffffff;
+  box-shadow: 0 0 8px var(--success);
 }
 
 .section-title-bar h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   font-weight: 700;
-  letter-spacing: 1.6px;
+  letter-spacing: 1.5px;
   text-transform: uppercase;
   color: var(--accent-soft);
-  text-shadow: 0 0 10px rgba(6, 182, 212, 0.32);
   scroll-margin-top: 84px;
 }
 
@@ -345,15 +375,15 @@ body {
   padding: 5px 12px;
   border-radius: 9999px;
   border: 1px solid var(--border);
-  background: rgba(10, 16, 30, 0.85);
+  background: var(--tile);
   color: var(--accent-soft);
   text-decoration: none;
   font-family: var(--font-display);
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-size: 0.7rem;
+  font-weight: 700;
   letter-spacing: 1px;
   text-transform: uppercase;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .section-top-link a:hover,
@@ -361,7 +391,6 @@ body {
   background: rgba(6, 182, 212, 0.22);
   border-color: var(--accent-soft);
   color: #ffffff;
-  box-shadow: 0 0 10px rgba(6, 182, 212, 0.35);
 }
 
 .section-body {
@@ -381,12 +410,12 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  backdrop-filter: blur(14px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
 }
 
 .footer-bar {
   font-family: var(--font-display);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   letter-spacing: 1.2px;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -415,7 +444,7 @@ body {
 
 .section-body h3 {
   font-family: var(--font-display);
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--accent-soft);
@@ -483,16 +512,35 @@ body {
   margin: 1.6em 0;
 }
 
-/* Imagens, SVGs e Figuras */
-.section-body img,
-.section-body svg {
+/* Imagens, SVGs e Figuras (sombras leves para scroll suave) */
+.section-body img {
   max-width: 100%;
   height: auto;
   display: block;
   margin: 1.2rem auto;
   border-radius: 10px;
   border: 1px solid var(--border);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* Pranchas técnicas com fundo claro suave (cobre PCB transparente, gráficos e esquemas) */
+.section-body img[src*="_cobre_"] {
+  background: #f8fafc;
+  padding: 6px;
+}
+
+.section-body img[src*="graficos/"],
+.section-body img[src*="esquema_eletrico_"],
+.section-body img[src*="arquitetura_geral"] {
+  background: #f8fafc;
+  padding: 6px;
+}
+
+/* Limites de largura consistentes com report.css */
+.section-body img[src$="placa_em_uso.jpg"],
+.section-body img[src$="breadboard.jpg"] {
+  max-width: 760px;
+  width: 100%;
 }
 
 .section-body figure {
@@ -523,7 +571,7 @@ body {
   background: rgba(6, 182, 212, 0.18);
   color: var(--accent-soft);
   font-family: var(--font-display);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   letter-spacing: 0.8px;
   text-transform: uppercase;
 }
@@ -568,7 +616,6 @@ body {
   padding: 14px 16px;
   overflow-x: auto;
   margin: 1.1em 0;
-  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.55);
 }
 
 .section-body pre code {
@@ -617,14 +664,75 @@ body {
   color: var(--danger);
 }
 
-/* Diagramas Mermaid inline */
-.section-body .mermaid {
-  background: #0f172a;
+/* Diagramas Mermaid (Dark Cockpit limpo, sem borda/sombra dupla) */
+.section-body pre.mermaid {
+  background: #0a1222;
   padding: 16px;
   border: 1px solid var(--border);
+  border-left: 1px solid var(--border);
   border-radius: 10px;
   text-align: center;
   margin: 1.1em 0;
+  white-space: normal;
+  overflow-x: auto;
+  box-shadow: none;
+}
+
+.section-body pre.mermaid svg {
+  border: none;
+  box-shadow: none;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.section-body pre.mermaid .edgeLabel,
+.section-body pre.mermaid .edgeLabel p,
+.section-body pre.mermaid .cluster-label span {
+  color: #e2e8f0 !important;
+  fill: #e2e8f0 !important;
+}
+
+.section-body pre.mermaid .edgeLabel rect {
+  fill: #0a1222 !important;
+  opacity: 0.92;
+}
+
+/* Contraste escuro para diagramas ER (Mermaid v10 e v11) */
+.section-body pre.mermaid .er.entityBox {
+  fill: #0e223d !important;
+  stroke: #38bdf8 !important;
+}
+
+.section-body pre.mermaid .er.attributeBoxOdd,
+.section-body pre.mermaid .row-rect-odd path,
+.section-body pre.mermaid .row-rect-odd rect {
+  fill: #11223d !important;
+  stroke: #1e3a5f !important;
+}
+
+.section-body pre.mermaid .er.attributeBoxEven,
+.section-body pre.mermaid .row-rect-even path,
+.section-body pre.mermaid .row-rect-even rect {
+  fill: #0b1629 !important;
+  stroke: #1e3a5f !important;
+}
+
+.section-body pre.mermaid .er.entityLabel,
+.section-body pre.mermaid .er.relationshipLabel,
+.section-body pre.mermaid .relationshipLabel text,
+.section-body pre.mermaid .nodeLabel {
+  fill: #e2e8f0 !important;
+  color: #e2e8f0 !important;
+}
+
+.section-body pre.mermaid .er.relationshipLabelBox,
+.section-body pre.mermaid .relationshipLabelBox,
+.section-body pre.mermaid .labelBkg {
+  fill: #0a1222 !important;
+  background-color: #0a1222 !important;
+  opacity: 0.95 !important;
 }
 
 /* Legendas, figuras lado a lado, vídeos e blocos expansíveis */
@@ -680,6 +788,7 @@ body {
   background: var(--tile);
   border: 1px solid var(--border);
   border-radius: 8px;
+  overflow: hidden;
 }
 
 .section-body summary {
@@ -689,7 +798,12 @@ body {
   color: #f8fafc;
 }
 
-.section-body details > table { margin: 0; border-width: 1px 0 0 0; }
+.section-body details > table {
+  margin: 0;
+  border-width: 1px 0 0 0;
+  border-radius: 0;
+}
+
 .section-body details > .lado-a-lado { padding: 0 14px; }
 .section-body p.ficheiros { text-align: center; margin: 0; padding: 0 14px 14px 14px; }
 
@@ -704,6 +818,10 @@ body {
   overflow-x: auto;
 }
 
+.section-body .formula math {
+  color: #f1f5f9;
+}
+
 .section-body .referencias p {
   text-align: left;
   padding-left: 2.4em;
@@ -716,7 +834,7 @@ body {
 /* --------------------------------------------------------------------------
    7. Pygments Syntax Highlighting (Dark Cyber Mode, 100% Offline)
    -------------------------------------------------------------------------- */
-.highlight .c, .highlight .ch, .highlight .cm, .highlight .cpf, .highlight .c1, .highlight .cs { color: #64748b; font-style: italic; }
+.highlight .c, .highlight .ch, .highlight .cm, .highlight .cpf, .highlight .c1, .highlight .cs { color: #8296b0; font-style: italic; }
 .highlight .k, .highlight .kc, .highlight .kd, .highlight .kn, .highlight .kp, .highlight .kr, .highlight .kt { color: #38bdf8; font-weight: 600; }
 .highlight .o, .highlight .ow { color: #94a3b8; }
 .highlight .m, .highlight .mb, .highlight .mf, .highlight .mh, .highlight .mi, .highlight .mo, .highlight .il { color: #f59e0b; }
@@ -766,7 +884,26 @@ body {
   .section-body table {
     display: block;
     overflow-x: auto;
+    font-size: 0.86rem;
   }
+
+  .section-body p {
+    text-align: left;
+  }
+
+  .section-body pre.mermaid svg {
+    min-width: 560px;
+  }
+
+  .section-body .tres pre.mermaid svg,
+  .section-body .lado-a-lado pre.mermaid svg {
+    min-width: 0;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 11mm;
 }
 
 @media print {
@@ -776,9 +913,25 @@ body {
     color: #0f172a !important;
   }
 
+  body::before,
+  .report-nav,
+  .nav-divider,
+  .section-top-link,
+  .footer-top-link {
+    display: none !important;
+  }
+
   .report-header,
   .report-section,
-  .report-footer {
+  .report-footer,
+  .header-brand,
+  .author-row,
+  .section-header,
+  .section-body table,
+  .section-body details,
+  .section-body .formula,
+  .section-body pre.mermaid,
+  .section-body pre {
     background: #ffffff !important;
     color: #0f172a !important;
     border-color: #cbd5e1 !important;
@@ -788,24 +941,123 @@ body {
   .report-title,
   .section-title-bar h2,
   .section-body h3,
-  .brand-course {
+  .brand-course,
+  .section-body thead,
+  .section-body code {
     color: #0369a1 !important;
     text-shadow: none !important;
   }
 
   .section-body p,
   .section-body li,
-  .author-name {
+  .author-name,
+  .section-body strong,
+  .section-body .formula math,
+  .section-body summary {
     color: #0f172a !important;
   }
 
-  .report-nav,
-  .section-top-link,
-  .footer-top-link {
-    display: none;
+  .section-body {
+    font-size: 0.78rem;
+    line-height: 1.42;
+    padding: 8px 12px;
   }
 
-  .section-header {
+  .section-body h3,
+  .section-body h4 {
     break-after: avoid;
+    margin: 0.9em 0 0.4em 0;
+  }
+
+  .section-body th,
+  .section-body td {
+    padding: 3px 6px;
+    border-color: #cbd5e1 !important;
+  }
+
+  .section-body tbody tr:nth-child(even) {
+    background: #f8fafc !important;
+  }
+
+  .section-body p.legenda {
+    font-size: 0.72rem;
+    margin-bottom: 1em;
+  }
+
+  .section-body video {
+    max-height: 330px;
+  }
+
+  .section-body pre.mermaid {
+    padding: 6px;
+  }
+
+  .section-body pre.mermaid svg {
+    max-height: 415px;
+    min-width: 0;
+  }
+
+  .section-body pre.mermaid .er.entityBox,
+  .section-body pre.mermaid .er.attributeBoxOdd,
+  .section-body pre.mermaid .er.attributeBoxEven,
+  .section-body pre.mermaid .row-rect-odd path,
+  .section-body pre.mermaid .row-rect-odd rect,
+  .section-body pre.mermaid .row-rect-even path,
+  .section-body pre.mermaid .row-rect-even rect,
+  .section-body pre.mermaid .er.relationshipLabelBox,
+  .section-body pre.mermaid .relationshipLabelBox,
+  .section-body pre.mermaid .labelBkg {
+    fill: #ffffff !important;
+    background-color: #ffffff !important;
+    stroke: #94a3b8 !important;
+  }
+
+  .section-body pre.mermaid .er.entityLabel,
+  .section-body pre.mermaid .er.relationshipLabel,
+  .section-body pre.mermaid .relationshipLabel text,
+  .section-body pre.mermaid .nodeLabel,
+  .section-body pre.mermaid .edgeLabel,
+  .section-body pre.mermaid .edgeLabel p,
+  .section-body pre.mermaid span,
+  .section-body pre.mermaid text {
+    fill: #0f172a !important;
+    color: #0f172a !important;
+  }
+
+  .section-body pre.mermaid .node rect,
+  .section-body pre.mermaid .node polygon,
+  .section-body pre.mermaid .node circle,
+  .section-body pre.mermaid .node path {
+    fill: #f8fafc !important;
+    stroke: #334155 !important;
+  }
+
+  .section-body pre.mermaid .cluster rect {
+    fill: #ffffff !important;
+    stroke: #64748b !important;
+  }
+
+  .section-body pre.mermaid .flowchart-link,
+  .section-body pre.mermaid .edge-pattern-solid {
+    stroke: #334155 !important;
+    fill: none !important;
+  }
+
+  .section-body pre.mermaid marker path {
+    fill: #334155 !important;
+    stroke: #334155 !important;
+  }
+
+  .section-body img {
+    max-height: 370px;
+    width: auto !important;
+    box-shadow: none !important;
+  }
+
+  .section-body details[open],
+  .section-body tr,
+  .section-body pre.mermaid,
+  .section-body figure {
+    break-inside: avoid;
   }
 }

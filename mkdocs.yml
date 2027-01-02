@@ -1,4 +1,4 @@
-site_name: "Sistema de Telemetria Veicular LABSIS"
+site_name: "Sistema de Telemetria Automóvel — LABSI"
 use_directory_urls: false
 
 theme:
@@ -32,11 +32,11 @@ extra:
     course: "LABSI"
     year: "2026/2027"
     logo: "assets/image002.jpg"
-    stylesheet: "css/report.css" # Alternativa moderna estilo Node-RED: "css/modern.css"
+    stylesheet: "css/modern.css" # Alternativa clássica DEE/ISEP: "css/report.css"
     authors:
       - name: "Daniel Afonso (1240570)"
         email: "1240570@isep.ipp.pt"
-      - name: "Marcel Silva (1240575)"
+      - name: "Marcel da Silva (1240575)"
         email: "1240575@isep.ipp.pt"
     media:
       enabled: false
